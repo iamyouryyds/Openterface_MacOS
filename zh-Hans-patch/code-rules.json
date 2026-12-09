@@ -1,0 +1,2044 @@
+{
+ "rules": [
+  {
+   "file": "openterface/AI/Services/ChatTracingService.swift",
+   "old": "context.agentRequestStatuses[messageID] = GuideAutoNextStatus(phase: .thinking, text: \"Thinking...\")",
+   "new": "context.agentRequestStatuses[messageID] = GuideAutoNextStatus(phase: .thinking, text: String(localized: \"Thinking...\"))"
+  },
+  {
+   "file": "openterface/AI/Services/ChatTracingService.swift",
+   "old": "context.agentRequestStatuses[messageID] = GuideAutoNextStatus(phase: .cancelled, text: \"Canceled\")",
+   "new": "context.agentRequestStatuses[messageID] = GuideAutoNextStatus(phase: .cancelled, text: String(localized: \"Canceled\"))"
+  },
+  {
+   "file": "openterface/AI/Services/ChatTracingService.swift",
+   "old": "context.guideAutoNextStatuses[messageID] = GuideAutoNextStatus(phase: .thinking, text: \"Thinking...\")",
+   "new": "context.guideAutoNextStatuses[messageID] = GuideAutoNextStatus(phase: .thinking, text: String(localized: \"Thinking...\"))"
+  },
+  {
+   "file": "openterface/AI/Services/ChatTracingService.swift",
+   "old": "context.guideAutoNextStatuses[messageID] = GuideAutoNextStatus(phase: .cancelled, text: \"Canceled\")",
+   "new": "context.guideAutoNextStatuses[messageID] = GuideAutoNextStatus(phase: .cancelled, text: String(localized: \"Canceled\"))"
+  },
+  {
+   "file": "openterface/AI/Views/ChatBubbleView.swift",
+   "old": "return \"System\"",
+   "new": "return String(localized: \"System\")"
+  },
+  {
+   "file": "openterface/AI/Views/ChatBubbleView.swift",
+   "old": "return \"You\"",
+   "new": "return String(localized: \"You\")"
+  },
+  {
+   "file": "openterface/AI/Views/ChatBubbleView.swift",
+   "old": "return \"Assistant\"",
+   "new": "return String(localized: \"Assistant\")"
+  },
+  {
+   "file": "openterface/AI/Views/ChatPlanCardView.swift",
+   "old": "return \"Draft\"",
+   "new": "return String(localized: \"Draft\")"
+  },
+  {
+   "file": "openterface/AI/Views/ChatPlanCardView.swift",
+   "old": "return \"Awaiting Approval\"",
+   "new": "return String(localized: \"Awaiting Approval\")"
+  },
+  {
+   "file": "openterface/AI/Views/ChatPlanCardView.swift",
+   "old": "return \"Confirming OS\"",
+   "new": "return String(localized: \"Confirming OS\")"
+  },
+  {
+   "file": "openterface/AI/Views/ChatPlanCardView.swift",
+   "old": "return \"Approved\"",
+   "new": "return String(localized: \"Approved\")"
+  },
+  {
+   "file": "openterface/AI/Views/ChatPlanCardView.swift",
+   "old": "return \"Completed\"",
+   "new": "return String(localized: \"Completed\")"
+  },
+  {
+   "file": "openterface/AI/Views/ChatPlanCardView.swift",
+   "old": "return \"Failed\"",
+   "new": "return String(localized: \"Failed\")"
+  },
+  {
+   "file": "openterface/AI/Views/ChatPlanCardView.swift",
+   "old": "return \"Cancelled\"",
+   "new": "return String(localized: \"Cancelled\")"
+  },
+  {
+   "file": "openterface/AI/Views/ChatPlanCardView.swift",
+   "old": "return \"Pending\"",
+   "new": "return String(localized: \"Pending\")"
+  },
+  {
+   "file": "openterface/AI/Views/ChatPlanCardView.swift",
+   "old": "return \"Approved\"",
+   "new": "return String(localized: \"Approved\")"
+  },
+  {
+   "file": "openterface/AI/Views/ChatPlanCardView.swift",
+   "old": "return \"Completed\"",
+   "new": "return String(localized: \"Completed\")"
+  },
+  {
+   "file": "openterface/AI/Views/ChatPlanCardView.swift",
+   "old": "return \"Failed\"",
+   "new": "return String(localized: \"Failed\")"
+  },
+  {
+   "file": "openterface/AI/Views/ChatPlanCardView.swift",
+   "old": "return \"Skipped\"",
+   "new": "return String(localized: \"Skipped\")"
+  },
+  {
+   "file": "openterface/AI/Views/ChatWindowRootView.swift",
+   "old": "case .chat: return \"Start a standard conversation. The AI will respond with text and screenshot.\"",
+   "new": "case .chat: return String(localized: \"Start a standard conversation. The AI will respond with text and screenshot.\")"
+  },
+  {
+   "file": "openterface/AI/Views/ChatWindowRootView.swift",
+   "old": "case .agentic: return \"AI can directly execute actions on the target device using tools.\"",
+   "new": "case .agentic: return String(localized: \"AI can directly execute actions on the target device using tools.\")"
+  },
+  {
+   "file": "openterface/AI/Views/ChatWindowRootView.swift",
+   "old": "case .planner: return \"AI will create a multi-step plan for your approval before executing.\"",
+   "new": "case .planner: return String(localized: \"AI will create a multi-step plan for your approval before executing.\")"
+  },
+  {
+   "file": "openterface/AI/Views/ChatWindowRootView.swift",
+   "old": "case .guide: return \"AI will give you turn-by-turn guidance to accomplish your goal manually.\"",
+   "new": "case .guide: return String(localized: \"AI will give you turn-by-turn guidance to accomplish your goal manually.\")"
+  },
+  {
+   "file": "openterface/AppDelegate.swift",
+   "old": "AppStatus.protocolLastErrorMessage = \"Switch to VNC mode first before connecting.\"",
+   "new": "AppStatus.protocolLastErrorMessage = String(localized: \"Switch to VNC mode first before connecting.\")"
+  },
+  {
+   "file": "openterface/AppDelegate.swift",
+   "old": "AppStatus.protocolLastErrorMessage = \"Switch to RDP mode first before connecting.\"",
+   "new": "AppStatus.protocolLastErrorMessage = String(localized: \"Switch to RDP mode first before connecting.\")"
+  },
+  {
+   "file": "openterface/AppDelegate.swift",
+   "old": "alert.messageText = \"\\(mode.displayName) Connection Error\"",
+   "new": "alert.messageText = String(localized: \"\\(mode.displayName) Connection Error\")"
+  },
+  {
+   "file": "openterface/AppDelegate.swift",
+   "old": "let viewMenuItem = mainMenu.items.first(where: { $0.title == \"View\" || $0.title == \"View\" }),",
+   "new": "let viewMenuItem = mainMenu.items.first(where: { $0.title == String(localized: \"View\") || $0.title == String(localized: \"View\") }),"
+  },
+  {
+   "file": "openterface/AppDelegate.swift",
+   "old": "var viewMenuItem = mainMenu.items.first { $0.title == \"View\" }",
+   "new": "var viewMenuItem = mainMenu.items.first { $0.title == String(localized: \"View\") }"
+  },
+  {
+   "file": "openterface/AppDelegate.swift",
+   "old": "viewMenu = NSMenu(title: \"View\")",
+   "new": "viewMenu = NSMenu(title: String(localized: \"View\"))"
+  },
+  {
+   "file": "openterface/AppDelegate.swift",
+   "old": "viewMenu = NSMenu(title: \"View\")",
+   "new": "viewMenu = NSMenu(title: String(localized: \"View\"))"
+  },
+  {
+   "file": "openterface/AppDelegate.swift",
+   "old": "let newViewMenuItem = NSMenuItem(title: \"View\", action: nil, keyEquivalent: \"\")",
+   "new": "let newViewMenuItem = NSMenuItem(title: String(localized: \"View\"), action: nil, keyEquivalent: \"\")"
+  },
+  {
+   "file": "openterface/AppDelegate.swift",
+   "old": "let viewMenuItem = mainMenu.items.first(where: { $0.title == \"View\" }),",
+   "new": "let viewMenuItem = mainMenu.items.first(where: { $0.title == String(localized: \"View\") }),"
+  },
+  {
+   "file": "openterface/AppDelegate.swift",
+   "old": "let viewMenuItem = mainMenu.items.first(where: { $0.title == \"View\" }),",
+   "new": "let viewMenuItem = mainMenu.items.first(where: { $0.title == String(localized: \"View\") }),"
+  },
+  {
+   "file": "openterface/Managers/ClipboardWindowController.swift",
+   "old": "self.title = \"Clipboard Manager\"",
+   "new": "self.title = String(localized: \"Clipboard Manager\")"
+  },
+  {
+   "file": "openterface/Managers/Host/USBDevicesManager.swift",
+   "old": "if device.productName.contains(\"Serial\") {",
+   "new": "if device.productName.contains(String(localized: \"Serial\")) {"
+  },
+  {
+   "file": "openterface/Managers/OCRManager.swift",
+   "old": "let message = lineCount > 1 ? \"Multiline Text Copied (\\(lineCount) lines)\" : \"Text Copied to Clipboard\"",
+   "new": "let message = lineCount > 1 ? String(localized: \"Multiline Text Copied (\\(lineCount) lines)\") : String(localized: \"Text Copied to Clipboard\")"
+  },
+  {
+   "file": "openterface/Managers/PermissionManager.swift",
+   "old": "alert.messageText = \"Accessibility Permission Required\"",
+   "new": "alert.messageText = String(localized: \"Accessibility Permission Required\")"
+  },
+  {
+   "file": "openterface/Managers/PermissionManager.swift",
+   "old": "alert.addButton(withTitle: \"Open Settings\")",
+   "new": "alert.addButton(withTitle: String(localized: \"Open Settings\"))"
+  },
+  {
+   "file": "openterface/Managers/PermissionManager.swift",
+   "old": "alert.messageText = \"Accessibility Permission Status\"",
+   "new": "alert.messageText = String(localized: \"Accessibility Permission Status\")"
+  },
+  {
+   "file": "openterface/Managers/PermissionManager.swift",
+   "old": "alert.informativeText = \"✅ Accessibility permissions are granted.\\n\\nHID-based relative mouse control is available.\"",
+   "new": "alert.informativeText = String(localized: \"✅ Accessibility permissions are granted.\\n\\nHID-based relative mouse control is available.\")"
+  },
+  {
+   "file": "openterface/Managers/PermissionManager.swift",
+   "old": "alert.addButton(withTitle: \"Request Permissions\")",
+   "new": "alert.addButton(withTitle: String(localized: \"Request Permissions\"))"
+  },
+  {
+   "file": "openterface/Managers/PermissionManager.swift",
+   "old": "alert.addButton(withTitle: \"Open Settings Manually\")",
+   "new": "alert.addButton(withTitle: String(localized: \"Open Settings Manually\"))"
+  },
+  {
+   "file": "openterface/Managers/StatusBarManager.swift",
+   "old": "let leftItem = NSMenuItem(title: \"Left\", action: #selector(setTargetPlacementLeft), keyEquivalent: \"\")",
+   "new": "let leftItem = NSMenuItem(title: String(localized: \"Left\"), action: #selector(setTargetPlacementLeft), keyEquivalent: \"\")"
+  },
+  {
+   "file": "openterface/Managers/StatusBarManager.swift",
+   "old": "let rightItem = NSMenuItem(title: \"Right\", action: #selector(setTargetPlacementRight), keyEquivalent: \"\")",
+   "new": "let rightItem = NSMenuItem(title: String(localized: \"Right\"), action: #selector(setTargetPlacementRight), keyEquivalent: \"\")"
+  },
+  {
+   "file": "openterface/Managers/StatusBarManager.swift",
+   "old": "let topItem = NSMenuItem(title: \"Top\", action: #selector(setTargetPlacementTop), keyEquivalent: \"\")",
+   "new": "let topItem = NSMenuItem(title: String(localized: \"Top\"), action: #selector(setTargetPlacementTop), keyEquivalent: \"\")"
+  },
+  {
+   "file": "openterface/Managers/StatusBarManager.swift",
+   "old": "let bottomItem = NSMenuItem(title: \"Bottom\", action: #selector(setTargetPlacementBottom), keyEquivalent: \"\")",
+   "new": "let bottomItem = NSMenuItem(title: String(localized: \"Bottom\"), action: #selector(setTargetPlacementBottom), keyEquivalent: \"\")"
+  },
+  {
+   "file": "openterface/Managers/StatusBarManager.swift",
+   "old": "let exitItem = NSMenuItem(title: \"Exit\", action: #selector(exitApp), keyEquivalent: \"\")",
+   "new": "let exitItem = NSMenuItem(title: String(localized: \"Exit\"), action: #selector(exitApp), keyEquivalent: \"\")"
+  },
+  {
+   "file": "openterface/Managers/VideoManager.swift",
+   "old": "alert.messageText = \"\\(device) Access Required\"",
+   "new": "alert.messageText = String(localized: \"\\(NSLocalizedString(device, comment: \"\")) Access Required\")"
+  },
+  {
+   "file": "openterface/Managers/VideoManager.swift",
+   "old": "alert.informativeText = \"⚠️ This application does not have permission to access your \\(device.lowercased()).\\n\\nYou can enable it in \\\"System Preferences\\\" -> \\\"Privacy\\\" -> \\\"\\(device)\\\".\"",
+   "new": "alert.informativeText = String(localized: \"⚠️ This application does not have permission to access your \\(NSLocalizedString(device, comment: \"\").lowercased()).\\n\\nYou can enable it in \\\"System Preferences\\\" -> \\\"Privacy\\\" -> \\\"\\(NSLocalizedString(device, comment: \"\"))\\\".\")"
+  },
+  {
+   "file": "openterface/Settings/UserSetting.swift",
+   "old": "return \"Relative mouse control via HID (requires accessibility permissions)\"",
+   "new": "return String(localized: \"Relative mouse control via HID (requires accessibility permissions)\")"
+  },
+  {
+   "file": "openterface/Settings/UserSetting.swift",
+   "old": "return \"Relative mouse control via window events (no extra permissions)\"",
+   "new": "return String(localized: \"Relative mouse control via window events (no extra permissions)\")"
+  },
+  {
+   "file": "openterface/Settings/UserSetting.swift",
+   "old": "return \"Absolute mouse positioning\"",
+   "new": "return String(localized: \"Absolute mouse positioning\")"
+  },
+  {
+   "file": "openterface/Settings/UserSetting.swift",
+   "old": "return \"Ask Every Time\"",
+   "new": "return String(localized: \"Ask Every Time\")"
+  },
+  {
+   "file": "openterface/Settings/UserSetting.swift",
+   "old": "return \"Always Host Paste\"",
+   "new": "return String(localized: \"Always Host Paste\")"
+  },
+  {
+   "file": "openterface/Settings/UserSetting.swift",
+   "old": "return \"Always Local Paste\"",
+   "new": "return String(localized: \"Always Local Paste\")"
+  },
+  {
+   "file": "openterface/Settings/UserSetting.swift",
+   "old": "return \"Ask Every Time\"",
+   "new": "return String(localized: \"Ask Every Time\")"
+  },
+  {
+   "file": "openterface/Settings/UserSetting.swift",
+   "old": "return \"Windows Mode\"",
+   "new": "return String(localized: \"Windows Mode\")"
+  },
+  {
+   "file": "openterface/Settings/UserSetting.swift",
+   "old": "return \"Mac Mode\"",
+   "new": "return String(localized: \"Mac Mode\")"
+  },
+  {
+   "file": "openterface/Settings/UserSetting.swift",
+   "old": "return \"Linux Mode\"",
+   "new": "return String(localized: \"Linux Mode\")"
+  },
+  {
+   "file": "openterface/Settings/UserSetting.swift",
+   "old": "return \"Optimized for Windows targets\"",
+   "new": "return String(localized: \"Optimized for Windows targets\")"
+  },
+  {
+   "file": "openterface/Settings/UserSetting.swift",
+   "old": "return \"Optimized for Mac targets\"",
+   "new": "return String(localized: \"Optimized for Mac targets\")"
+  },
+  {
+   "file": "openterface/Settings/UserSetting.swift",
+   "old": "return \"Optimized for Linux targets\"",
+   "new": "return String(localized: \"Optimized for Linux targets\")"
+  },
+  {
+   "file": "openterface/Settings/UserSetting.swift",
+   "old": "return \"Hardware KVM\"",
+   "new": "return String(localized: \"Hardware KVM\")"
+  },
+  {
+   "file": "openterface/Settings/UserSetting.swift",
+   "old": "return \"Remote Desktop (RDP)\"",
+   "new": "return String(localized: \"Remote Desktop (RDP)\")"
+  },
+  {
+   "file": "openterface/Settings/UserSetting.swift",
+   "old": "return \"Use direct Openterface USB capture and HID control\"",
+   "new": "return String(localized: \"Use direct Openterface USB capture and HID control\")"
+  },
+  {
+   "file": "openterface/Settings/UserSetting.swift",
+   "old": "return \"Connect to a remote host using RFB/VNC\"",
+   "new": "return String(localized: \"Connect to a remote host using RFB/VNC\")"
+  },
+  {
+   "file": "openterface/Settings/UserSetting.swift",
+   "old": "return \"Connect to a remote host using Microsoft RDP (port 3389)\"",
+   "new": "return String(localized: \"Connect to a remote host using Microsoft RDP (port 3389)\")"
+  },
+  {
+   "file": "openterface/Settings/UserSetting.swift",
+   "old": "return \"Use HID resolution from the capture card (may have blank areas)\"",
+   "new": "return String(localized: \"Use HID resolution from the capture card (may have blank areas)\")"
+  },
+  {
+   "file": "openterface/Settings/UserSetting.swift",
+   "old": "return \"Auto-detect the active video area periodically\"",
+   "new": "return String(localized: \"Auto-detect the active video area periodically\")"
+  },
+  {
+   "file": "openterface/Settings/UserSetting.swift",
+   "old": "return \"9600 bps (Low Speed)\"",
+   "new": "return String(localized: \"9600 bps (Low Speed)\")"
+  },
+  {
+   "file": "openterface/Settings/UserSetting.swift",
+   "old": "return \"115200 bps (High Speed)\"",
+   "new": "return String(localized: \"115200 bps (High Speed)\")"
+  },
+  {
+   "file": "openterface/Settings/UserSetting.swift",
+   "old": "return \"Slower, more reliable connection\"",
+   "new": "return String(localized: \"Slower, more reliable connection\")"
+  },
+  {
+   "file": "openterface/Settings/UserSetting.swift",
+   "old": "return \"Faster data transmission\"",
+   "new": "return String(localized: \"Faster data transmission\")"
+  },
+  {
+   "file": "openterface/Settings/UserSetting.swift",
+   "old": "return \"Stretch to Fit\"",
+   "new": "return String(localized: \"Stretch to Fit\")"
+  },
+  {
+   "file": "openterface/Settings/UserSetting.swift",
+   "old": "return \"Fit (Maintain Aspect Ratio)\"",
+   "new": "return String(localized: \"Fit (Maintain Aspect Ratio)\")"
+  },
+  {
+   "file": "openterface/Settings/UserSetting.swift",
+   "old": "return \"Fill (Maintain Aspect Ratio)\"",
+   "new": "return String(localized: \"Fill (Maintain Aspect Ratio)\")"
+  },
+  {
+   "file": "openterface/Settings/UserSetting.swift",
+   "old": "return \"Stretches content to fill the entire view\"",
+   "new": "return String(localized: \"Stretches content to fill the entire view\")"
+  },
+  {
+   "file": "openterface/Settings/UserSetting.swift",
+   "old": "return \"Fits content while preserving aspect ratio\"",
+   "new": "return String(localized: \"Fits content while preserving aspect ratio\")"
+  },
+  {
+   "file": "openterface/Settings/UserSetting.swift",
+   "old": "return \"Fills view while preserving aspect ratio (may crop)\"",
+   "new": "return String(localized: \"Fills view while preserving aspect ratio (may crop)\")"
+  },
+  {
+   "file": "openterface/Settings/UserSetting.swift",
+   "old": "return \"Performance Mode\"",
+   "new": "return String(localized: \"Performance Mode\")"
+  },
+  {
+   "file": "openterface/Settings/UserSetting.swift",
+   "old": "return \"Keyboard Only\"",
+   "new": "return String(localized: \"Keyboard Only\")"
+  },
+  {
+   "file": "openterface/Settings/UserSetting.swift",
+   "old": "return \"Compatibility Mode\"",
+   "new": "return String(localized: \"Compatibility Mode\")"
+  },
+  {
+   "file": "openterface/Settings/UserSetting.swift",
+   "old": "return \"Custom HID\"",
+   "new": "return String(localized: \"Custom HID\")"
+  },
+  {
+   "file": "openterface/Settings/UserSetting.swift",
+   "old": "return \"Optimized for maximum performance\"",
+   "new": "return String(localized: \"Optimized for maximum performance\")"
+  },
+  {
+   "file": "openterface/Settings/UserSetting.swift",
+   "old": "return \"Keyboard input only\"",
+   "new": "return String(localized: \"Keyboard input only\")"
+  },
+  {
+   "file": "openterface/Settings/UserSetting.swift",
+   "old": "return \"Maximum compatibility with target devices (default)\"",
+   "new": "return String(localized: \"Maximum compatibility with target devices (default)\")"
+  },
+  {
+   "file": "openterface/Settings/UserSetting.swift",
+   "old": "return \"Custom HID configuration\"",
+   "new": "return String(localized: \"Custom HID configuration\")"
+  },
+  {
+   "file": "openterface/Settings/UserSetting.swift",
+   "old": "return \"Left\"",
+   "new": "return String(localized: \"Left\")"
+  },
+  {
+   "file": "openterface/Settings/UserSetting.swift",
+   "old": "return \"Right\"",
+   "new": "return String(localized: \"Right\")"
+  },
+  {
+   "file": "openterface/Settings/UserSetting.swift",
+   "old": "return \"Top\"",
+   "new": "return String(localized: \"Top\")"
+  },
+  {
+   "file": "openterface/Settings/UserSetting.swift",
+   "old": "return \"Bottom\"",
+   "new": "return String(localized: \"Bottom\")"
+  },
+  {
+   "file": "openterface/Settings/UserSetting.swift",
+   "old": "return \"Target Screen positioned to the left\"",
+   "new": "return String(localized: \"Target Screen positioned to the left\")"
+  },
+  {
+   "file": "openterface/Settings/UserSetting.swift",
+   "old": "return \"Target Screen positioned to the right\"",
+   "new": "return String(localized: \"Target Screen positioned to the right\")"
+  },
+  {
+   "file": "openterface/Settings/UserSetting.swift",
+   "old": "return \"Target Screen positioned at the top\"",
+   "new": "return String(localized: \"Target Screen positioned at the top\")"
+  },
+  {
+   "file": "openterface/Settings/UserSetting.swift",
+   "old": "return \"Target Screen positioned at the bottom\"",
+   "new": "return String(localized: \"Target Screen positioned at the bottom\")"
+  },
+  {
+   "file": "openterface/Settings/UserSetting.swift",
+   "old": "return \"Left\"",
+   "new": "return String(localized: \"Left\")"
+  },
+  {
+   "file": "openterface/Settings/UserSetting.swift",
+   "old": "return \"Right\"",
+   "new": "return String(localized: \"Right\")"
+  },
+  {
+   "file": "openterface/Settings/UserSetting.swift",
+   "old": "return \"Original\"",
+   "new": "return String(localized: \"Original\")"
+  },
+  {
+   "file": "openterface/Settings/UserSetting.swift",
+   "old": "return \"Send screenshots at their original resolution.\"",
+   "new": "return String(localized: \"Send screenshots at their original resolution.\")"
+  },
+  {
+   "file": "openterface/Settings/UserSetting.swift",
+   "old": "return \"Scale larger screenshots down to fit within 1280x720.\"",
+   "new": "return String(localized: \"Scale larger screenshots down to fit within 1280x720.\")"
+  },
+  {
+   "file": "openterface/Settings/UserSetting.swift",
+   "old": "return \"Scale larger screenshots down to fit within 1920x1080.\"",
+   "new": "return String(localized: \"Scale larger screenshots down to fit within 1920x1080.\")"
+  },
+  {
+   "file": "openterface/Settings/UserSetting.swift",
+   "old": "return \"Scale larger screenshots down to fit within 2560x1440.\"",
+   "new": "return String(localized: \"Scale larger screenshots down to fit within 2560x1440.\")"
+  },
+  {
+   "file": "openterface/Settings/UserSetting.swift",
+   "old": "return \"Prefer Command-based shortcuts, e.g. Cmd+C, Cmd+V, Cmd+Space, Cmd+Tab.\"",
+   "new": "return String(localized: \"Prefer Command-based shortcuts, e.g. Cmd+C, Cmd+V, Cmd+Space, Cmd+Tab.\")"
+  },
+  {
+   "file": "openterface/Settings/UserSetting.swift",
+   "old": "return \"Prefer Ctrl/Win shortcuts, e.g. Ctrl+C, Ctrl+V, Win+R, Alt+Tab.\"",
+   "new": "return String(localized: \"Prefer Ctrl/Win shortcuts, e.g. Ctrl+C, Ctrl+V, Win+R, Alt+Tab.\")"
+  },
+  {
+   "file": "openterface/Settings/UserSetting.swift",
+   "old": "return \"Prefer Ctrl/Alt/Super shortcuts, e.g. Ctrl+C, Ctrl+V, Super, Alt+Tab.\"",
+   "new": "return String(localized: \"Prefer Ctrl/Alt/Super shortcuts, e.g. Ctrl+C, Ctrl+V, Super, Alt+Tab.\")"
+  },
+  {
+   "file": "openterface/Settings/UserSetting.swift",
+   "old": "return \"Prefer external-keyboard actions first when available, especially Cmd+Space to launch apps via Spotlight. Fall back to tap/gesture only when keyboard launch is not credible.\"",
+   "new": "return String(localized: \"Prefer external-keyboard actions first when available, especially Cmd+Space to launch apps via Spotlight. Fall back to tap/gesture only when keyboard launch is not credible.\")"
+  },
+  {
+   "file": "openterface/Settings/UserSetting.swift",
+   "old": "return \"Touch-first workflow; hardware-keyboard shortcuts can be used when appropriate, e.g. Cmd+Space, Cmd+Tab.\"",
+   "new": "return String(localized: \"Touch-first workflow; hardware-keyboard shortcuts can be used when appropriate, e.g. Cmd+Space, Cmd+Tab.\")"
+  },
+  {
+   "file": "openterface/Settings/UserSetting.swift",
+   "old": "return \"Primarily touch workflow. Use taps/gestures; only suggest keyboard shortcuts when a hardware keyboard is clearly available.\"",
+   "new": "return String(localized: \"Primarily touch workflow. Use taps/gestures; only suggest keyboard shortcuts when a hardware keyboard is clearly available.\")"
+  },
+  {
+   "file": "openterface/ViewModels/DiagnosticsViewModel.swift",
+   "old": "case .overallConnection: return \"Overall Connection\"",
+   "new": "case .overallConnection: return String(localized: \"Overall Connection\")"
+  },
+  {
+   "file": "openterface/ViewModels/DiagnosticsViewModel.swift",
+   "old": "case .serialConnection: return \"Serial Connection\"",
+   "new": "case .serialConnection: return String(localized: \"Serial Connection\")"
+  },
+  {
+   "file": "openterface/ViewModels/DiagnosticsViewModel.swift",
+   "old": "case .hostPlugAndPlayTest: return \"Host Plug & Play\"",
+   "new": "case .hostPlugAndPlayTest: return String(localized: \"Host Plug & Play\")"
+  },
+  {
+   "file": "openterface/ViewModels/DiagnosticsViewModel.swift",
+   "old": "case .targetBlackCableTest: return \"Target Plug & Play\"",
+   "new": "case .targetBlackCableTest: return String(localized: \"Target Plug & Play\")"
+  },
+  {
+   "file": "openterface/ViewModels/DiagnosticsViewModel.swift",
+   "old": "case .resetFactoryBaudrate: return \"Factory Reset\"",
+   "new": "case .resetFactoryBaudrate: return String(localized: \"Factory Reset\")"
+  },
+  {
+   "file": "openterface/ViewModels/DiagnosticsViewModel.swift",
+   "old": "case .changeTo115200: return \"High Baudrate\"",
+   "new": "case .changeTo115200: return String(localized: \"High Baudrate\")"
+  },
+  {
+   "file": "openterface/ViewModels/DiagnosticsViewModel.swift",
+   "old": "case .stressTest: return \"Stress Test\"",
+   "new": "case .stressTest: return String(localized: \"Stress Test\")"
+  },
+  {
+   "file": "openterface/ViewModels/DiagnosticsViewModel.swift",
+   "old": "case .targetPortChecking: return \"Target Port Checking\"",
+   "new": "case .targetPortChecking: return String(localized: \"Target Port Checking\")"
+  },
+  {
+   "file": "openterface/ViewModels/DiagnosticsViewModel.swift",
+   "old": "case .overallConnection: return \"Verifying all cable connections (Orange USB-C, Black USB-C, and HDMI)\"",
+   "new": "case .overallConnection: return String(localized: \"Verifying all cable connections (Orange USB-C, Black USB-C, and HDMI)\")"
+  },
+  {
+   "file": "openterface/ViewModels/DiagnosticsViewModel.swift",
+   "old": "case .serialConnection: return \"Detecting serial port baud rate and connection status\"",
+   "new": "case .serialConnection: return String(localized: \"Detecting serial port baud rate and connection status\")"
+  },
+  {
+   "file": "openterface/ViewModels/DiagnosticsViewModel.swift",
+   "old": "case .hostPlugAndPlayTest: return \"Testing Orange USB-C hot-plug/unplug detection and reconnection (host side)\"",
+   "new": "case .hostPlugAndPlayTest: return String(localized: \"Testing Orange USB-C hot-plug/unplug detection and reconnection (host side)\")"
+  },
+  {
+   "file": "openterface/ViewModels/DiagnosticsViewModel.swift",
+   "old": "case .targetBlackCableTest: return \"Testing Black USB-C hot-plug/unplug detection and reconnection (target side)\"",
+   "new": "case .targetBlackCableTest: return String(localized: \"Testing Black USB-C hot-plug/unplug detection and reconnection (target side)\")"
+  },
+  {
+   "file": "openterface/ViewModels/DiagnosticsViewModel.swift",
+   "old": "case .resetFactoryBaudrate: return \"Resetting serial configuration to factory defaults\"",
+   "new": "case .resetFactoryBaudrate: return String(localized: \"Resetting serial configuration to factory defaults\")"
+  },
+  {
+   "file": "openterface/ViewModels/DiagnosticsViewModel.swift",
+   "old": "case .changeTo115200: return \"Changing serial baudrate to 115200\"",
+   "new": "case .changeTo115200: return String(localized: \"Changing serial baudrate to 115200\")"
+  },
+  {
+   "file": "openterface/ViewModels/DiagnosticsViewModel.swift",
+   "old": "case .stressTest: return \"Running platform stress test for 30 seconds\"",
+   "new": "case .stressTest: return String(localized: \"Running platform stress test for 30 seconds\")"
+  },
+  {
+   "file": "openterface/ViewModels/DiagnosticsViewModel.swift",
+   "old": "case .targetPortChecking: return \"Checking the target port healthness by host orange cable\"",
+   "new": "case .targetPortChecking: return String(localized: \"Checking the target port healthness by host orange cable\")"
+  },
+  {
+   "file": "openterface/Views/AppInfoOverlayView.swift",
+   "old": "sectionView(title: \"Video Chipset\", content: [",
+   "new": "sectionView(title: String(localized: \"Video Chipset\"), content: ["
+  },
+  {
+   "file": "openterface/Views/AppInfoOverlayView.swift",
+   "old": "(\"Type\", formatVideoChipsetType(AppStatus.videoChipsetType)),",
+   "new": "(String(localized: \"Type\"), formatVideoChipsetType(AppStatus.videoChipsetType)),"
+  },
+  {
+   "file": "openterface/Views/AppInfoOverlayView.swift",
+   "old": "(\"Firmware\", AppStatus.videoFirmwareVersion.isEmpty ? \"N/A\" : AppStatus.videoFirmwareVersion),",
+   "new": "(String(localized: \"Firmware\"), AppStatus.videoFirmwareVersion.isEmpty ? \"N/A\" : AppStatus.videoFirmwareVersion),"
+  },
+  {
+   "file": "openterface/Views/AppInfoOverlayView.swift",
+   "old": "(\"HDMI Signal\", AppStatus.hasHdmiSignal ?? false ? \"Yes\" : \"No\")",
+   "new": "(String(localized: \"HDMI Signal\"), AppStatus.hasHdmiSignal ?? false ? String(localized: \"Yes\") : String(localized: \"No\"))"
+  },
+  {
+   "file": "openterface/Views/AppInfoOverlayView.swift",
+   "old": "sectionView(title: \"Control Chipset\", content: [",
+   "new": "sectionView(title: String(localized: \"Control Chipset\"), content: ["
+  },
+  {
+   "file": "openterface/Views/AppInfoOverlayView.swift",
+   "old": "(\"Type\", formatControlChipsetType(AppStatus.controlChipsetType)),",
+   "new": "(String(localized: \"Type\"), formatControlChipsetType(AppStatus.controlChipsetType)),"
+  },
+  {
+   "file": "openterface/Views/AppInfoOverlayView.swift",
+   "old": "(\"Version\", String(AppStatus.chipVersion)),",
+   "new": "(String(localized: \"Version\"), String(AppStatus.chipVersion)),"
+  },
+  {
+   "file": "openterface/Views/AppInfoOverlayView.swift",
+   "old": "sectionView(title: \"Resolution\", content: [",
+   "new": "sectionView(title: String(localized: \"Resolution\"), content: ["
+  },
+  {
+   "file": "openterface/Views/AppInfoOverlayView.swift",
+   "old": "(\"Size\", \"\\(AppStatus.hidReadResolusion.width) x \\(AppStatus.hidReadResolusion.height)\"),",
+   "new": "(String(localized: \"Size\"), \"\\(AppStatus.hidReadResolusion.width) x \\(AppStatus.hidReadResolusion.height)\"),"
+  },
+  {
+   "file": "openterface/Views/AppInfoOverlayView.swift",
+   "old": "(\"Pixel Clock\", \"\\(AppStatus.hidReadPixelClock) MHz\"),",
+   "new": "(String(localized: \"Pixel Clock\"), \"\\(AppStatus.hidReadPixelClock) MHz\"),"
+  },
+  {
+   "file": "openterface/Views/AppInfoOverlayView.swift",
+   "old": "(\"Display\", AppStatus.videoDimensions.width > 0 && AppStatus.videoDimensions.height > 0",
+   "new": "(String(localized: \"Display\"), AppStatus.videoDimensions.width > 0 && AppStatus.videoDimensions.height > 0"
+  },
+  {
+   "file": "openterface/Views/AppInfoOverlayView.swift",
+   "old": "sectionView(title: \"Timing\", content: [",
+   "new": "sectionView(title: String(localized: \"Timing\"), content: ["
+  },
+  {
+   "file": "openterface/Views/AppInfoOverlayView.swift",
+   "old": "sectionView(title: \"Active Video Rect\", content: [",
+   "new": "sectionView(title: String(localized: \"Active Video Rect\"), content: ["
+  },
+  {
+   "file": "openterface/Views/AppInfoOverlayView.swift",
+   "old": "(\"Ratio\", getActiveAspectRatio())",
+   "new": "(String(localized: \"Ratio\"), getActiveAspectRatio())"
+  },
+  {
+   "file": "openterface/Views/AppInfoOverlayView.swift",
+   "old": "sectionView(title: \"Connection\", content: [",
+   "new": "sectionView(title: String(localized: \"Connection\"), content: ["
+  },
+  {
+   "file": "openterface/Views/AppInfoOverlayView.swift",
+   "old": "(\"Keyboard\", AppStatus.isKeyboardConnected ?? false ? \"✓\" : \"✗\"),",
+   "new": "(String(localized: \"Keyboard\"), AppStatus.isKeyboardConnected ?? false ? \"✓\" : \"✗\"),"
+  },
+  {
+   "file": "openterface/Views/AppInfoOverlayView.swift",
+   "old": "(\"Mouse\", AppStatus.isMouseConnected ?? false ? \"✓\" : \"✗\"),",
+   "new": "(String(localized: \"Mouse\"), AppStatus.isMouseConnected ?? false ? \"✓\" : \"✗\"),"
+  },
+  {
+   "file": "openterface/Views/AppInfoOverlayView.swift",
+   "old": "sectionView(title: \"Switch\", content: [",
+   "new": "sectionView(title: String(localized: \"Switch\"), content: ["
+  },
+  {
+   "file": "openterface/Views/AppInfoOverlayView.swift",
+   "old": "(\"Hardware\", AppStatus.isHardwareSwitchOn ? \"Target\" : \"Host\"),",
+   "new": "(String(localized: \"Hardware\"), AppStatus.isHardwareSwitchOn ? \"Target\" : \"Host\"),"
+  },
+  {
+   "file": "openterface/Views/AppInfoOverlayView.swift",
+   "old": "(\"Software\", AppStatus.isSoftwareSwitchOn ? \"Target\" : \"Host\"),",
+   "new": "(String(localized: \"Software\"), AppStatus.isSoftwareSwitchOn ? \"Target\" : \"Host\"),"
+  },
+  {
+   "file": "openterface/Views/AppInfoOverlayView.swift",
+   "old": "sectionView(title: \"Window\", content: [",
+   "new": "sectionView(title: String(localized: \"Window\"), content: ["
+  },
+  {
+   "file": "openterface/Views/AppInfoOverlayView.swift",
+   "old": "sectionView(title: \"View\", content: [",
+   "new": "sectionView(title: String(localized: \"View\"), content: ["
+  },
+  {
+   "file": "openterface/Views/AppInfoOverlayView.swift",
+   "old": "(\"Ratio\", getMatchedAspectRatio())",
+   "new": "(String(localized: \"Ratio\"), getMatchedAspectRatio())"
+  },
+  {
+   "file": "openterface/Views/AppInfoOverlayView.swift",
+   "old": "sectionView(title: \"Locks\", content: [",
+   "new": "sectionView(title: String(localized: \"Locks\"), content: ["
+  },
+  {
+   "file": "openterface/Views/AppInfoOverlayView.swift",
+   "old": "(\"Num\", AppStatus.isNumLockOn ? \"On\" : \"Off\"),",
+   "new": "(\"Num\", AppStatus.isNumLockOn ? String(localized: \"On\") : String(localized: \"Off\")),"
+  },
+  {
+   "file": "openterface/Views/AppInfoOverlayView.swift",
+   "old": "(\"Caps\", AppStatus.isCapLockOn ? \"On\" : \"Off\"),",
+   "new": "(\"Caps\", AppStatus.isCapLockOn ? String(localized: \"On\") : String(localized: \"Off\")),"
+  },
+  {
+   "file": "openterface/Views/AppInfoOverlayView.swift",
+   "old": "(\"H Caps\", AppStatus.isHostCapLockOn ? \"On\" : \"Off\"),",
+   "new": "(String(localized: \"H Caps\"), AppStatus.isHostCapLockOn ? String(localized: \"On\") : String(localized: \"Off\")),"
+  },
+  {
+   "file": "openterface/Views/AppInfoOverlayView.swift",
+   "old": "(\"Scroll\", AppStatus.isScrollOn ? \"On\" : \"Off\")",
+   "new": "(\"Scroll\", AppStatus.isScrollOn ? String(localized: \"On\") : String(localized: \"Off\"))"
+  },
+  {
+   "file": "openterface/Views/AppInfoOverlayView.swift",
+   "old": "sectionView(title: \"Misc\", content: [",
+   "new": "sectionView(title: String(localized: \"Misc\"), content: ["
+  },
+  {
+   "file": "openterface/Views/AppInfoOverlayView.swift",
+   "old": "(\"Audio\", AppStatus.isAudioEnabled ? \"On\" : \"Off\"),",
+   "new": "(String(localized: \"Audio\"), AppStatus.isAudioEnabled ? String(localized: \"On\") : String(localized: \"Off\")),"
+  },
+  {
+   "file": "openterface/Views/AppInfoOverlayView.swift",
+   "old": "(\"Serial\", AppStatus.serialPortName),",
+   "new": "(String(localized: \"Serial\"), AppStatus.serialPortName),"
+  },
+  {
+   "file": "openterface/Views/AppInfoOverlayView.swift",
+   "old": "(\"Baud\", String(AppStatus.serialPortBaudRate)),",
+   "new": "(String(localized: \"Baud\"), String(AppStatus.serialPortBaudRate)),"
+  },
+  {
+   "file": "openterface/Views/AppInfoOverlayView.swift",
+   "old": "(\"Log Mode\", AppStatus.isLogMode ? \"On\" : \"Off\")",
+   "new": "(String(localized: \"Log Mode\"), AppStatus.isLogMode ? String(localized: \"On\") : String(localized: \"Off\"))"
+  },
+  {
+   "file": "openterface/Views/AppInfoOverlayView.swift",
+   "old": "(\"Mouse In\", AppStatus.isMouseInView ? \"Yes\" : \"No\"),",
+   "new": "(String(localized: \"Mouse In\"), AppStatus.isMouseInView ? String(localized: \"Yes\") : String(localized: \"No\")),"
+  },
+  {
+   "file": "openterface/Views/AppInfoOverlayView.swift",
+   "old": "(\"Focus\", AppStatus.isFouceWindow ? \"Yes\" : \"No\"),",
+   "new": "(String(localized: \"Focus\"), AppStatus.isFouceWindow ? String(localized: \"Yes\") : String(localized: \"No\")),"
+  },
+  {
+   "file": "openterface/Views/AppInfoOverlayView.swift",
+   "old": "(\"Edge\", AppStatus.isMouseEdge ? \"Yes\" : \"No\"),",
+   "new": "(String(localized: \"Edge\"), AppStatus.isMouseEdge ? String(localized: \"Yes\") : String(localized: \"No\")),"
+  },
+  {
+   "file": "openterface/Views/AppInfoOverlayView.swift",
+   "old": "(\"Cursor\", AppStatus.isCursorHidden ? \"Hidden\" : \"Visible\"),",
+   "new": "(String(localized: \"Cursor\"), AppStatus.isCursorHidden ? String(localized: \"Hidden\") : String(localized: \"Visible\")),"
+  },
+  {
+   "file": "openterface/Views/AppInfoOverlayView.swift",
+   "old": "(\"OCR\", AppStatus.isAreaOCRing ? \"Running\" : \"Idle\")",
+   "new": "(\"OCR\", AppStatus.isAreaOCRing ? \"Running\" : String(localized: \"Idle\"))"
+  },
+  {
+   "file": "openterface/Views/DefectReportDialog.swift",
+   "old": "alert.messageText = \"📧 Defect Report - Ready to Send\"",
+   "new": "alert.messageText = String(localized: \"📧 Defect Report - Ready to Send\")"
+  },
+  {
+   "file": "openterface/Views/DefectReportDialog.swift",
+   "old": "alert.informativeText = \"Please fill in your Order ID (mandatory) and review the email template below.\"",
+   "new": "alert.informativeText = String(localized: \"Please fill in your Order ID (mandatory) and review the email template below.\")"
+  },
+  {
+   "file": "openterface/Views/DefectReportDialog.swift",
+   "old": "orderIDLabel.stringValue = \"Order ID: *\"",
+   "new": "orderIDLabel.stringValue = String(localized: \"Order ID: *\")"
+  },
+  {
+   "file": "openterface/Views/DefectReportDialog.swift",
+   "old": "orderIDField.placeholderString = \"Enter your Order ID (e.g., 123456)\"",
+   "new": "orderIDField.placeholderString = String(localized: \"Enter your Order ID (e.g., 123456)\")"
+  },
+  {
+   "file": "openterface/Views/DefectReportDialog.swift",
+   "old": "nameLabel.stringValue = \"Your Name:\"",
+   "new": "nameLabel.stringValue = String(localized: \"Your Name:\")"
+  },
+  {
+   "file": "openterface/Views/DefectReportDialog.swift",
+   "old": "nameField.placeholderString = \"Enter your name\"",
+   "new": "nameField.placeholderString = String(localized: \"Enter your name\")"
+  },
+  {
+   "file": "openterface/Views/DefectReportDialog.swift",
+   "old": "supportEmailLabel.stringValue = \"Send To:\"",
+   "new": "supportEmailLabel.stringValue = String(localized: \"Send To:\")"
+  },
+  {
+   "file": "openterface/Views/DefectReportDialog.swift",
+   "old": "pathLabel.stringValue = \"Location: \\(reportDir.path)\"",
+   "new": "pathLabel.stringValue = String(localized: \"Location: \\(reportDir.path)\")"
+  },
+  {
+   "file": "openterface/Views/DefectReportDialog.swift",
+   "old": "copyToClipboardButton.title = \"Copy to Clipboard\"",
+   "new": "copyToClipboardButton.title = String(localized: \"Copy to Clipboard\")"
+  },
+  {
+   "file": "openterface/Views/DefectReportDialog.swift",
+   "old": "openLogFolderButton.title = \"Open Log Folder\"",
+   "new": "openLogFolderButton.title = String(localized: \"Open Log Folder\")"
+  },
+  {
+   "file": "openterface/Views/DefectReportDialog.swift",
+   "old": "self?.button.title = \"Copy to Clipboard\"",
+   "new": "self?.button.title = String(localized: \"Copy to Clipboard\")"
+  },
+  {
+   "file": "openterface/Views/EdidNameView.swift",
+   "old": "@State private var currentEdidName: String = \"Loading...\"",
+   "new": "@State private var currentEdidName: String = String(localized: \"Loading...\")"
+  },
+  {
+   "file": "openterface/Views/EdidNameView.swift",
+   "old": ".disabled(currentEdidName == \"Loading...\")",
+   "new": ".disabled(currentEdidName == String(localized: \"Loading...\"))"
+  },
+  {
+   "file": "openterface/Views/EdidNameView.swift",
+   "old": "validationMessage = \"Too long\"",
+   "new": "validationMessage = String(localized: \"Too long\")"
+  },
+  {
+   "file": "openterface/Views/EdidNameView.swift",
+   "old": "validationMessage = \"Invalid characters\"",
+   "new": "validationMessage = String(localized: \"Invalid characters\")"
+  },
+  {
+   "file": "openterface/Views/FirmwareUpdateView.swift",
+   "old": "return \"Invalid firmware URL\"",
+   "new": "return String(localized: \"Invalid firmware URL\")"
+  },
+  {
+   "file": "openterface/Views/FirmwareUpdateView.swift",
+   "old": "return \"Invalid server response\"",
+   "new": "return String(localized: \"Invalid server response\")"
+  },
+  {
+   "file": "openterface/Views/FirmwareUpdateView.swift",
+   "old": "return \"Download failed with status code: \\(statusCode)\"",
+   "new": "return String(localized: \"Download failed with status code: \\(statusCode)\")"
+  },
+  {
+   "file": "openterface/Views/FirmwareUpdateView.swift",
+   "old": "return \"Failed to write firmware to device\"",
+   "new": "return String(localized: \"Failed to write firmware to device\")"
+  },
+  {
+   "file": "openterface/Views/FirmwareUpdateView.swift",
+   "old": "firmwareManager.updateStatus = \"Stopping operations...\"",
+   "new": "firmwareManager.updateStatus = String(localized: \"Stopping operations...\")"
+  },
+  {
+   "file": "openterface/Views/FirmwareUpdateView.swift",
+   "old": "firmwareManager.updateStatus = \"Stopping all operations...\"",
+   "new": "firmwareManager.updateStatus = String(localized: \"Stopping all operations...\")"
+  },
+  {
+   "file": "openterface/Views/FirmwareUpdateView.swift",
+   "old": "firmwareManager.updateStatus = \"All operations stopped. Ready for firmware update...\"",
+   "new": "firmwareManager.updateStatus = String(localized: \"All operations stopped. Ready for firmware update...\")"
+  },
+  {
+   "file": "openterface/Views/FirmwareUpdateView.swift",
+   "old": "savePanel.title = \"Save Firmware Backup\"",
+   "new": "savePanel.title = String(localized: \"Save Firmware Backup\")"
+  },
+  {
+   "file": "openterface/Views/FirmwareUpdateView.swift",
+   "old": "savePanel.message = \"Choose location to save firmware backup\"",
+   "new": "savePanel.message = String(localized: \"Choose location to save firmware backup\")"
+  },
+  {
+   "file": "openterface/Views/FirmwareUpdateView.swift",
+   "old": "firmwareManager.backupStatus = \"Stopping operations before backup...\"",
+   "new": "firmwareManager.backupStatus = String(localized: \"Stopping operations before backup...\")"
+  },
+  {
+   "file": "openterface/Views/FirmwareUpdateView.swift",
+   "old": "openPanel.title = \"Select Local Firmware File to Flash\"",
+   "new": "openPanel.title = String(localized: \"Select Local Firmware File to Flash\")"
+  },
+  {
+   "file": "openterface/Views/FirmwareUpdateView.swift",
+   "old": "openPanel.message = \"Choose the local firmware file (.bin) to flash to device\"",
+   "new": "openPanel.message = String(localized: \"Choose the local firmware file (.bin) to flash to device\")"
+  },
+  {
+   "file": "openterface/Views/FirmwareUpdateView.swift",
+   "old": "firmwareManager.updateStatus = \"Stopping operations before flash...\"",
+   "new": "firmwareManager.updateStatus = String(localized: \"Stopping operations before flash...\")"
+  },
+  {
+   "file": "openterface/Views/FirmwareUpdateView.swift",
+   "old": "firmwareManager.updateStatus = \"Loading firmware file...\"",
+   "new": "firmwareManager.updateStatus = String(localized: \"Loading firmware file...\")"
+  },
+  {
+   "file": "openterface/Views/FirmwareUpdateView.swift",
+   "old": "firmwareManager.updateStatus = \"Invalid firmware file size: \\(firmwareData.count) bytes\"",
+   "new": "firmwareManager.updateStatus = String(localized: \"Invalid firmware file size: \\(firmwareData.count) bytes\")"
+  },
+  {
+   "file": "openterface/Views/FirmwareUpdateView.swift",
+   "old": "firmwareManager.updateStatus = \"Starting flash process...\"",
+   "new": "firmwareManager.updateStatus = String(localized: \"Starting flash process...\")"
+  },
+  {
+   "file": "openterface/Views/FirmwareUpdateView.swift",
+   "old": "firmwareManager.updateStatus = success ? \"Firmware flash completed successfully!\" : \"Firmware flash failed\"",
+   "new": "firmwareManager.updateStatus = success ? String(localized: \"Firmware flash completed successfully!\") : String(localized: \"Firmware flash failed\")"
+  },
+  {
+   "file": "openterface/Views/FirmwareUpdateView.swift",
+   "old": "firmwareManager.updateStatus = \"Firmware flash error: \\(error.localizedDescription)\"",
+   "new": "firmwareManager.updateStatus = String(localized: \"Firmware flash error: \\(error.localizedDescription)\")"
+  },
+  {
+   "file": "openterface/Views/MacroPanelView.swift",
+   "old": "macro.isVerified ? \"Verified\" : \"Unverified\"",
+   "new": "macro.isVerified ? \"Verified\" : String(localized: \"Unverified\")"
+  },
+  {
+   "file": "openterface/Views/MacroPanelView.swift",
+   "old": "return \"Function Keys\"",
+   "new": "return String(localized: \"Function Keys\")"
+  },
+  {
+   "file": "openterface/Views/MacroPanelView.swift",
+   "old": "return \"Composite Keys\"",
+   "new": "return String(localized: \"Composite Keys\")"
+  },
+  {
+   "file": "openterface/Views/MacroPanelView.swift",
+   "old": "return \"Macro\"",
+   "new": "return String(localized: \"Macro\")"
+  },
+  {
+   "file": "openterface/Views/MacroPanelView.swift",
+   "old": "return \"No other macros\"",
+   "new": "return String(localized: \"No other macros\")"
+  },
+  {
+   "file": "openterface/Views/MacroPanelView.swift",
+   "old": "aiErrorMessage = \"Enter a name or description first.\"",
+   "new": "aiErrorMessage = String(localized: \"Enter a name or description first.\")"
+  },
+  {
+   "file": "openterface/Views/PasteConfirmationView.swift",
+   "old": "case nil: return \"Paste Action Required\"",
+   "new": "case nil: return String(localized: \"Paste Action Required\")"
+  },
+  {
+   "file": "openterface/Views/PasteConfirmationView.swift",
+   "old": "window.title = \"Paste Confirmation\"",
+   "new": "window.title = String(localized: \"Paste Confirmation\")"
+  },
+  {
+   "file": "openterface/Views/PlayerView.swift",
+   "old": "let message = \"⚠️ Input \\(Int(fps))Hz exceeds hardware max (\\(Int(maxFps))Hz). Set target display to ≤\\(Int(maxFps))Hz for a clear image.\"",
+   "new": "let message = String(localized: \"⚠️ Input \\(Int(fps))Hz exceeds hardware max (\\(Int(maxFps))Hz). Set target display to ≤\\(Int(maxFps))Hz for a clear image.\")"
+  },
+  {
+   "file": "openterface/Views/PlayerView.swift",
+   "old": "let tips = \"Long press or multiple clikc「ESC」to exit relative mode\"",
+   "new": "let tips = String(localized: \"Long press or multiple clikc「ESC」to exit relative mode\")"
+  },
+  {
+   "file": "openterface/Views/PlayerView.swift",
+   "old": "let tips = \"Mouse capture released. Click on the video to re-capture.\"",
+   "new": "let tips = String(localized: \"Mouse capture released. Click on the video to re-capture.\")"
+  },
+  {
+   "file": "openterface/Views/PlayerView.swift",
+   "old": "let tips = \"「\\(description)」exit to full screen\"",
+   "new": "let tips = String(localized: \"「\\(description)」exit to full screen\")"
+  },
+  {
+   "file": "openterface/Views/Settings/AdvancedDebugSettingsView.swift",
+   "old": "panel.title = \"Export Openterface Settings\"",
+   "new": "panel.title = String(localized: \"Export Openterface Settings\")"
+  },
+  {
+   "file": "openterface/Views/Settings/AdvancedDebugSettingsView.swift",
+   "old": "errorMessage = \"Failed to export settings: \\(error.localizedDescription)\"",
+   "new": "errorMessage = String(localized: \"Failed to export settings: \\(error.localizedDescription)\")"
+  },
+  {
+   "file": "openterface/Views/Settings/AdvancedDebugSettingsView.swift",
+   "old": "panel.title = \"Import Openterface Settings\"",
+   "new": "panel.title = String(localized: \"Import Openterface Settings\")"
+  },
+  {
+   "file": "openterface/Views/Settings/AdvancedDebugSettingsView.swift",
+   "old": "errorMessage = \"Invalid settings file format\"",
+   "new": "errorMessage = String(localized: \"Invalid settings file format\")"
+  },
+  {
+   "file": "openterface/Views/Settings/AdvancedDebugSettingsView.swift",
+   "old": "errorMessage = \"Failed to import settings: \\(error.localizedDescription)\"",
+   "new": "errorMessage = String(localized: \"Failed to import settings: \\(error.localizedDescription)\")"
+  },
+  {
+   "file": "openterface/Views/Settings/AdvancedDebugSettingsView.swift",
+   "old": "errorMessage = \"Invalid or incompatible settings file format\"",
+   "new": "errorMessage = String(localized: \"Invalid or incompatible settings file format\")"
+  },
+  {
+   "file": "openterface/Views/Settings/DeviceConnectionSettingsView.swift",
+   "old": "return \"Not Detected\"",
+   "new": "return String(localized: \"Not Detected\")"
+  },
+  {
+   "file": "openterface/Views/Settings/DeviceConnectionSettingsView.swift",
+   "old": "return \"Not Detected\"",
+   "new": "return String(localized: \"Not Detected\")"
+  },
+  {
+   "file": "openterface/Views/Settings/KeyMacrosSettingsView.swift",
+   "old": "MacroTemplateButton(name: \"Windows Login\", description: \"Ctrl+Alt+Del → Enter\") {",
+   "new": "MacroTemplateButton(name: String(localized: \"Windows Login\"), description: \"Ctrl+Alt+Del → Enter\") {"
+  },
+  {
+   "file": "openterface/Views/Settings/KeyMacrosSettingsView.swift",
+   "old": "MacroTemplateButton(name: \"Switch Apps\", description: \"Alt+Tab sequence\") {",
+   "new": "MacroTemplateButton(name: String(localized: \"Switch Apps\"), description: String(localized: \"Alt+Tab sequence\")) {"
+  },
+  {
+   "file": "openterface/Views/Settings/KeyMacrosSettingsView.swift",
+   "old": "MacroTemplateButton(name: \"Copy & Paste\", description: \"Ctrl+C → Ctrl+V\") {",
+   "new": "MacroTemplateButton(name: String(localized: \"Copy & Paste\"), description: \"Ctrl+C → Ctrl+V\") {"
+  },
+  {
+   "file": "openterface/Views/Settings/KeyMacrosSettingsView.swift",
+   "old": "MacroTemplateButton(name: \"Save Document\", description: \"Ctrl+S sequence\") {",
+   "new": "MacroTemplateButton(name: String(localized: \"Save Document\"), description: String(localized: \"Ctrl+S sequence\")) {"
+  },
+  {
+   "file": "openterface/Views/Settings/KeyMacrosSettingsView.swift",
+   "old": "@State private var currentRecordingText = \"Press keys to record...\"",
+   "new": "@State private var currentRecordingText = String(localized: \"Press keys to record...\")"
+  },
+  {
+   "file": "openterface/Views/Settings/KeyMacrosSettingsView.swift",
+   "old": "currentRecordingText = \"Recording... Press ESC to stop\"",
+   "new": "currentRecordingText = String(localized: \"Recording... Press ESC to stop\")"
+  },
+  {
+   "file": "openterface/Views/Settings/KeyMacrosSettingsView.swift",
+   "old": "currentRecordingText = \"Press keys to record...\"",
+   "new": "currentRecordingText = String(localized: \"Press keys to record...\")"
+  },
+  {
+   "file": "openterface/Views/Settings/KeyMacrosSettingsView.swift",
+   "old": "recordedKeys.append(input); currentRecordingText = \"Recorded: \\(getKeyDescription(input))\"",
+   "new": "recordedKeys.append(input); currentRecordingText = String(localized: \"Recorded: \\(getKeyDescription(input))\")"
+  },
+  {
+   "file": "openterface/Views/Settings/KeyMacrosSettingsView.swift",
+   "old": "recordedKeys.append(input); currentRecordingText = \"Recorded: \\(getKeyDescription(input))\"",
+   "new": "recordedKeys.append(input); currentRecordingText = String(localized: \"Recorded: \\(getKeyDescription(input))\")"
+  },
+  {
+   "file": "openterface/Views/Settings/KeyMacrosSettingsView.swift",
+   "old": "recordedKeys.append(input); currentRecordingText = \"Recorded: \\(getKeyDescription(input))\"",
+   "new": "recordedKeys.append(input); currentRecordingText = String(localized: \"Recorded: \\(getKeyDescription(input))\")"
+  },
+  {
+   "file": "openterface/Views/Settings/KeyMacrosSettingsView.swift",
+   "old": "recordedKeys.append(input); currentRecordingText = \"Recorded: Shift (standalone)\"",
+   "new": "recordedKeys.append(input); currentRecordingText = String(localized: \"Recorded: Shift (standalone)\")"
+  },
+  {
+   "file": "openterface/Views/Settings/KeyMacrosSettingsView.swift",
+   "old": "recordedKeys.append(input); currentRecordingText = \"Recorded: Ctrl (standalone)\"",
+   "new": "recordedKeys.append(input); currentRecordingText = String(localized: \"Recorded: Ctrl (standalone)\")"
+  },
+  {
+   "file": "openterface/Views/Settings/KeyMacrosSettingsView.swift",
+   "old": "recordedKeys.append(input); currentRecordingText = \"Recorded: Alt (standalone)\"",
+   "new": "recordedKeys.append(input); currentRecordingText = String(localized: \"Recorded: Alt (standalone)\")"
+  },
+  {
+   "file": "openterface/Views/Settings/KeyMacrosSettingsView.swift",
+   "old": "recordedKeys.append(input); currentRecordingText = \"Recorded: Cmd (standalone)\"",
+   "new": "recordedKeys.append(input); currentRecordingText = String(localized: \"Recorded: Cmd (standalone)\")"
+  },
+  {
+   "file": "openterface/Views/Settings/KeyMappingSettingsView.swift",
+   "old": "SpecialKeyButton(key: .windowsWin, label: \"Win Key\")",
+   "new": "SpecialKeyButton(key: .windowsWin, label: String(localized: \"Win Key\"))"
+  },
+  {
+   "file": "openterface/Views/Settings/LogViewerDialog.swift",
+   "old": "loadingError = \"Documents directory not found.\"",
+   "new": "loadingError = String(localized: \"Documents directory not found.\")"
+  },
+  {
+   "file": "openterface/Views/Settings/LogViewerDialog.swift",
+   "old": "loadingError = \"Log file not found at \\(logURL.path)\"",
+   "new": "loadingError = String(localized: \"Log file not found at \\(logURL.path)\")"
+  },
+  {
+   "file": "openterface/Views/Settings/LogViewerDialog.swift",
+   "old": "loadingError = \"Unable to read log file: \\(error.localizedDescription)\"",
+   "new": "loadingError = String(localized: \"Unable to read log file: \\(error.localizedDescription)\")"
+  },
+  {
+   "file": "openterface/Views/Settings/LogViewerDialog.swift",
+   "old": "loadingError = \"Documents directory not found.\"",
+   "new": "loadingError = String(localized: \"Documents directory not found.\")"
+  },
+  {
+   "file": "openterface/Views/Settings/LogViewerDialog.swift",
+   "old": "loadingError = \"AI trace file not found at \\(logURL.path)\"",
+   "new": "loadingError = String(localized: \"AI trace file not found at \\(logURL.path)\")"
+  },
+  {
+   "file": "openterface/Views/Settings/LogViewerDialog.swift",
+   "old": "loadingError = \"Unable to read AI trace file: \\(error.localizedDescription)\"",
+   "new": "loadingError = String(localized: \"Unable to read AI trace file: \\(error.localizedDescription)\")"
+  },
+  {
+   "file": "openterface/Views/Settings/LogViewerDialog.swift",
+   "old": "loadingError = \"Documents directory not found.\"",
+   "new": "loadingError = String(localized: \"Documents directory not found.\")"
+  },
+  {
+   "file": "openterface/Views/Settings/LogViewerDialog.swift",
+   "old": "loadingError = \"Unable to clear AI trace file: \\(error.localizedDescription)\"",
+   "new": "loadingError = String(localized: \"Unable to clear AI trace file: \\(error.localizedDescription)\")"
+  },
+  {
+   "file": "openterface/Views/Settings/MouseHIDSettingsView.swift",
+   "old": "return \"For Raspberry Pi and low-performance targets (30 Hz, 9600 baud)\"",
+   "new": "return String(localized: \"For Raspberry Pi and low-performance targets (30 Hz, 9600 baud)\")"
+  },
+  {
+   "file": "openterface/Views/Settings/MouseHIDSettingsView.swift",
+   "old": "return \"Balanced settings for everyday use (80 Hz, 9600 baud)\"",
+   "new": "return String(localized: \"Balanced settings for everyday use (80 Hz, 9600 baud)\")"
+  },
+  {
+   "file": "openterface/Views/Settings/MouseHIDSettingsView.swift",
+   "old": "return \"Optimized for gaming and fast interactions (250 Hz, 115200 baud)\"",
+   "new": "return String(localized: \"Optimized for gaming and fast interactions (250 Hz, 115200 baud)\")"
+  },
+  {
+   "file": "openterface/Views/Settings/MouseHIDSettingsView.swift",
+   "old": "return \"Maximum responsiveness for professional use (1000 Hz, 115200 baud)\"",
+   "new": "return String(localized: \"Maximum responsiveness for professional use (1000 Hz, 115200 baud)\")"
+  },
+  {
+   "file": "openterface/Views/Settings/MouseHIDSettingsView.swift",
+   "old": "return \"Manually configured settings\"",
+   "new": "return String(localized: \"Manually configured settings\")"
+  },
+  {
+   "file": "openterface/Views/Settings/MouseHIDSettingsView.swift",
+   "old": "return \"Absolute mode: Mouse cursor position directly matches target screen position\"",
+   "new": "return String(localized: \"Absolute mode: Mouse cursor position directly matches target screen position\")"
+  },
+  {
+   "file": "openterface/Views/Settings/MouseHIDSettingsView.swift",
+   "old": "return \"Relative (HID) mode: Precise mouse control via HID interface - requires accessibility permissions\"",
+   "new": "return String(localized: \"Relative (HID) mode: Precise mouse control via HID interface - requires accessibility permissions\")"
+  },
+  {
+   "file": "openterface/Views/Settings/MouseHIDSettingsView.swift",
+   "old": "return \"Relative (Events) mode: Mouse control via window events - no extra permissions required\"",
+   "new": "return String(localized: \"Relative (Events) mode: Mouse control via window events - no extra permissions required\")"
+  },
+  {
+   "file": "openterface/Views/Settings/RemoteControlSettingsView.swift",
+   "old": "if subtitle != \"Not configured\" {",
+   "new": "if subtitle != String(localized: \"Not configured\") {"
+  },
+  {
+   "file": "openterface/Views/Settings/RemoteControlSettingsView.swift",
+   "old": "if subtitle != \"Not configured\" {",
+   "new": "if subtitle != String(localized: \"Not configured\") {"
+  },
+  {
+   "file": "openterface/Views/Settings/RemoteControlSettingsView.swift",
+   "old": "return \"Idle\"",
+   "new": "return String(localized: \"Idle\")"
+  },
+  {
+   "file": "openterface/Views/Settings/RemoteControlSettingsView.swift",
+   "old": "return \"Switching\"",
+   "new": "return String(localized: \"Switching\")"
+  },
+  {
+   "file": "openterface/Views/Settings/RemoteControlSettingsView.swift",
+   "old": "return \"Connecting\"",
+   "new": "return String(localized: \"Connecting\")"
+  },
+  {
+   "file": "openterface/Views/Settings/RemoteControlSettingsView.swift",
+   "old": "return cleanUser.isEmpty ? \"Not configured\" : cleanUser",
+   "new": "return cleanUser.isEmpty ? String(localized: \"Not configured\") : cleanUser"
+  },
+  {
+   "file": "openterface/Views/Settings/RemoteControlSettingsView.swift",
+   "old": "selectedCredential(for: type)?.endpointSummary ?? \"Not configured\"",
+   "new": "selectedCredential(for: type)?.endpointSummary ?? String(localized: \"Not configured\")"
+  },
+  {
+   "file": "openterface/Views/Settings/RemoteControlSettingsView.swift",
+   "old": "displayName: \"Default VNC\",",
+   "new": "displayName: String(localized: \"Default VNC\"),"
+  },
+  {
+   "file": "openterface/Views/Settings/RemoteControlSettingsView.swift",
+   "old": "displayName: \"Default RDP\",",
+   "new": "displayName: String(localized: \"Default RDP\"),"
+  },
+  {
+   "file": "openterface/Views/Settings/RemoteControlSettingsView.swift",
+   "old": "entry.displayName = \"\\(entry.protocolType.displayName) Credential\"",
+   "new": "entry.displayName = String(localized: \"\\(entry.protocolType.displayName) Credential\")"
+  },
+  {
+   "file": "openterface/Views/Settings/SettingsScreen.swift",
+   "old": "selectedAgentDocsStatusMessage = \"Loaded \\(fileName) for \\(target.displayName).\"",
+   "new": "selectedAgentDocsStatusMessage = String(localized: \"Loaded \\(fileName) for \\(target.displayName).\")"
+  },
+  {
+   "file": "openterface/Views/Settings/SettingsScreen.swift",
+   "old": "selectedAgentDocsStatusMessage = \"No existing file content found for \\(fileName) on \\(target.displayName).\"",
+   "new": "selectedAgentDocsStatusMessage = String(localized: \"No existing file content found for \\(fileName) on \\(target.displayName).\")"
+  },
+  {
+   "file": "openterface/Views/Settings/SettingsScreen.swift",
+   "old": "selectedAgentDocsStatusMessage = \"Saved \\(fileName) for \\(target.displayName).\"",
+   "new": "selectedAgentDocsStatusMessage = String(localized: \"Saved \\(fileName) for \\(target.displayName).\")"
+  },
+  {
+   "file": "openterface/Views/Settings/SettingsScreen.swift",
+   "old": "selectedAgentDocsStatusMessage = \"Failed to save \\(fileName) for \\(target.displayName).\"",
+   "new": "selectedAgentDocsStatusMessage = String(localized: \"Failed to save \\(fileName) for \\(target.displayName).\")"
+  },
+  {
+   "file": "openterface/Views/Settings/SettingsScreen.swift",
+   "old": "testConnectionMessage = \"Invalid base URL\"",
+   "new": "testConnectionMessage = String(localized: \"Invalid base URL\")"
+  },
+  {
+   "file": "openterface/Views/Settings/SettingsScreen.swift",
+   "old": "testConnectionMessage = \"Invalid response\"",
+   "new": "testConnectionMessage = String(localized: \"Invalid response\")"
+  },
+  {
+   "file": "openterface/Views/Settings/SettingsScreen.swift",
+   "old": "testConnectionMessage = \"Connection successful\"",
+   "new": "testConnectionMessage = String(localized: \"Connection successful\")"
+  },
+  {
+   "file": "openterface/Views/Settings/SettingsScreen.swift",
+   "old": "testConnectionMessage = \"Fallback probe invalid response\"",
+   "new": "testConnectionMessage = String(localized: \"Fallback probe invalid response\")"
+  },
+  {
+   "file": "openterface/Views/Settings/SettingsScreen.swift",
+   "old": "testConnectionMessage = \"Connection successful (via chat endpoint)\"",
+   "new": "testConnectionMessage = String(localized: \"Connection successful (via chat endpoint)\")"
+  },
+  {
+   "file": "openterface/Views/Settings/SettingsScreen.swift",
+   "old": "testConnectionMessage = \"Failed (\\(probeHTTP.statusCode)). Check base URL path.\"",
+   "new": "testConnectionMessage = String(localized: \"Failed (\\(probeHTTP.statusCode)). Check base URL path.\")"
+  },
+  {
+   "file": "openterface/Views/Settings/SettingsScreen.swift",
+   "old": "testConnectionMessage = \"Connection failed (\\(modelsHTTP.statusCode))\"",
+   "new": "testConnectionMessage = String(localized: \"Connection failed (\\(modelsHTTP.statusCode))\")"
+  },
+  {
+   "file": "openterface/Views/Settings/SettingsScreen.swift",
+   "old": "testConnectionMessage = \"Connection failed: \\(error.localizedDescription)\"",
+   "new": "testConnectionMessage = String(localized: \"Connection failed: \\(error.localizedDescription)\")"
+  },
+  {
+   "file": "openterface/Views/Settings/SettingsScreen.swift",
+   "old": "window.title = \"Openterface Settings\"",
+   "new": "window.title = String(localized: \"Openterface Settings\")"
+  },
+  {
+   "file": "openterface/Views/Settings/WCHFlashSettingsView.swift",
+   "old": "let flashWarning = \"⚠ Flashing will erase and overwrite the chip firmware.\"",
+   "new": "let flashWarning = String(localized: \"⚠ Flashing will erase and overwrite the chip firmware.\")"
+  },
+  {
+   "file": "openterface/Views/ToolBar/ToolBarComponents.swift",
+   "old": "helpText: serialPortStatus.isCapLockOn || keyboardManager.isCapsLockOn ? \"Caps Lock is ON – click to toggle target\" : \"Caps Lock is OFF – click to toggle target\"",
+   "new": "helpText: serialPortStatus.isCapLockOn || keyboardManager.isCapsLockOn ? String(localized: \"Caps Lock is ON – click to toggle target\") : String(localized: \"Caps Lock is OFF – click to toggle target\")"
+  },
+  {
+   "file": "openterface/Views/ToolBar/ToolBarComponents.swift",
+   "old": "helpText: serialPortStatus.isNumLockOn ? \"Target Num Lock is ON – click to toggle\" : \"Target Num Lock is OFF – click to toggle\"",
+   "new": "helpText: serialPortStatus.isNumLockOn ? String(localized: \"Target Num Lock is ON – click to toggle\") : String(localized: \"Target Num Lock is OFF – click to toggle\")"
+  },
+  {
+   "file": "openterface/Views/ToolBar/ToolBarComponents.swift",
+   "old": "helpText: serialPortStatus.isScrollOn ? \"Target Scroll Lock is ON – click to toggle\" : \"Target Scroll Lock is OFF – click to toggle\"",
+   "new": "helpText: serialPortStatus.isScrollOn ? String(localized: \"Target Scroll Lock is ON – click to toggle\") : String(localized: \"Target Scroll Lock is OFF – click to toggle\")"
+  },
+  {
+   "file": "openterface/Views/ToolBar/ToolbarContentView.swift",
+   "old": "? \"Input Resolution: \\(resolutionWidth)x\\(resolutionHeight)\\n\" +",
+   "new": "? String(localized: \"Input Resolution: \\(resolutionWidth)x\\(resolutionHeight)\\n\") +"
+  },
+  {
+   "file": "openterface/Views/ToolBar/ToolbarContentView.swift",
+   "old": "\"Refresh Rate: \\(fps) Hz\\n\" +",
+   "new": "String(localized: \"Refresh Rate: \\(fps) Hz\\n\") +"
+  },
+  {
+   "file": "openterface/Views/ToolBar/ToolbarContentView.swift",
+   "old": "\"Pixel Clock: \\(pixelClock) MHz\\n\" +",
+   "new": "String(localized: \"Pixel Clock: \\(pixelClock) MHz\\n\") +"
+  },
+  {
+   "file": "openterface/Views/ToolBar/ToolbarContentView.swift",
+   "old": "\"Hsync Width: \\(AppStatus.hidInputHsyncWidth)\\n\" +",
+   "new": "String(localized: \"Hsync Width: \\(AppStatus.hidInputHsyncWidth)\\n\") +"
+  },
+  {
+   "file": "openterface/Views/ToolBar/ToolbarContentView.swift",
+   "old": "\"Vsync Width: \\(AppStatus.hidInputVsyncWidth)\"",
+   "new": "String(localized: \"Vsync Width: \\(AppStatus.hidInputVsyncWidth)\")"
+  },
+  {
+   "file": "openterface/Views/ToolBar/ToolbarContentView.swift",
+   "old": ": \"Remote Resolution: \\(resolutionWidth)x\\(resolutionHeight)\\n\" +",
+   "new": ": String(localized: \"Remote Resolution: \\(resolutionWidth)x\\(resolutionHeight)\\n\") +"
+  },
+  {
+   "file": "openterface/Views/ToolBar/ToolbarContentView.swift",
+   "old": "\"Remote Refresh Rate: \\(fps) Hz\\n\" +",
+   "new": "String(localized: \"Remote Refresh Rate: \\(fps) Hz\\n\") +"
+  },
+  {
+   "file": "openterface/Views/ToolBar/ToolbarContentView.swift",
+   "old": "\"Compression: \\(AppStatus.remoteCompressionLabel.isEmpty ? \"Unknown\" : AppStatus.remoteCompressionLabel)\\n\" +",
+   "new": "String(localized: \"Compression: \\(AppStatus.remoteCompressionLabel.isEmpty ? String(localized: \"Unknown\") : AppStatus.remoteCompressionLabel)\\n\") +"
+  },
+  {
+   "file": "openterface/Views/ToolBar/ToolbarContentView.swift",
+   "old": "String(format: \"Remote Bandwidth: %.2f MB/s\", AppStatus.remoteBandwidthMBps)",
+   "new": "String(format: String(localized: \"Remote Bandwidth: %.2f MB/s\"), AppStatus.remoteBandwidthMBps)"
+  },
+  {
+   "file": "openterface/Views/ToolBar/ToolbarContentView.swift",
+   "old": "isKeyboardConnected == false ? \"Not found\" : \"Unknown\"",
+   "new": "isKeyboardConnected == false ? String(localized: \"Not found\") : \"Unknown\""
+  },
+  {
+   "file": "openterface/Views/ToolBar/ToolbarContentView.swift",
+   "old": "isMouseConnected == false ? \"Not found\" : \"Unknown\"",
+   "new": "isMouseConnected == false ? String(localized: \"Not found\") : \"Unknown\""
+  },
+  {
+   "file": "openterface/Views/ToolBar/WindowUtils.swift",
+   "old": "alert.messageText = \"HID Resolution Change Alert Settings\"",
+   "new": "alert.messageText = String(localized: \"HID Resolution Change Alert Settings\")"
+  },
+  {
+   "file": "openterface/Views/ToolBar/WindowUtils.swift",
+   "old": "alert.informativeText = \"Do you want to show alerts when HID resolution changes?\"",
+   "new": "alert.informativeText = String(localized: \"Do you want to show alerts when HID resolution changes?\")"
+  },
+  {
+   "file": "openterface/Views/USBDevicesView.swift",
+   "old": "var treeInfo = \"USB Device Tree Information\\n\"",
+   "new": "var treeInfo = String(localized: \"USB Device Tree Information\\n\")"
+  },
+  {
+   "file": "openterface/Views/USBDevicesView.swift",
+   "old": "if (node.title == \"Video Device\" || node.title == \"Keyboard Mouse Device\") && level == 0 {",
+   "new": "if (node.title == String(localized: \"Video Device\") || node.title == String(localized: \"Keyboard Mouse Device\")) && level == 0 {"
+  },
+  {
+   "file": "openterface/Views/USBDevicesView.swift",
+   "old": "title: \"USB Device Topology\",",
+   "new": "title: String(localized: \"USB Device Topology\"),"
+  },
+  {
+   "file": "openterface/Views/USBDevicesView.swift",
+   "old": "TreeNode(title: \"Product Name\", value: defaultDevice.productName),",
+   "new": "TreeNode(title: String(localized: \"Product Name\"), value: defaultDevice.productName),"
+  },
+  {
+   "file": "openterface/Views/USBDevicesView.swift",
+   "old": "TreeNode(title: \"Manufacturer\", value: defaultDevice.manufacturer),",
+   "new": "TreeNode(title: String(localized: \"Manufacturer\"), value: defaultDevice.manufacturer),"
+  },
+  {
+   "file": "openterface/Views/USBDevicesView.swift",
+   "old": "TreeNode(title: \"Vendor ID\", value: hexString(from: defaultDevice.vendorID)),",
+   "new": "TreeNode(title: String(localized: \"Vendor ID\"), value: hexString(from: defaultDevice.vendorID)),"
+  },
+  {
+   "file": "openterface/Views/USBDevicesView.swift",
+   "old": "TreeNode(title: \"Product ID\", value: hexString(from: defaultDevice.productID)),",
+   "new": "TreeNode(title: String(localized: \"Product ID\"), value: hexString(from: defaultDevice.productID)),"
+  },
+  {
+   "file": "openterface/Views/USBDevicesView.swift",
+   "old": "TreeNode(title: \"Location ID\", value: defaultDevice.locationID),",
+   "new": "TreeNode(title: String(localized: \"Location ID\"), value: defaultDevice.locationID),"
+  },
+  {
+   "file": "openterface/Views/USBDevicesView.swift",
+   "old": "TreeNode(title: \"Speed\", value: defaultDevice.speed),",
+   "new": "TreeNode(title: String(localized: \"Speed\"), value: defaultDevice.speed),"
+  },
+  {
+   "file": "openterface/Views/USBDevicesView.swift",
+   "old": "TreeNode(title: \"Is Match Video\", value: String(AppStatus.isMatchVideoDevice))",
+   "new": "TreeNode(title: String(localized: \"Is Match Video\"), value: String(AppStatus.isMatchVideoDevice))"
+  },
+  {
+   "file": "openterface/Views/USBDevicesView.swift",
+   "old": "title: \"Video Device\",",
+   "new": "title: String(localized: \"Video Device\"),"
+  },
+  {
+   "file": "openterface/Views/USBDevicesView.swift",
+   "old": "title: \"Default Video Device\",",
+   "new": "title: String(localized: \"Default Video Device\"),"
+  },
+  {
+   "file": "openterface/Views/USBDevicesView.swift",
+   "old": "value: \"No device found\",",
+   "new": "value: String(localized: \"No device found\"),"
+  },
+  {
+   "file": "openterface/Views/USBDevicesView.swift",
+   "old": "TreeNode(title: \"Product Name\", value: serialDevice.productName),",
+   "new": "TreeNode(title: String(localized: \"Product Name\"), value: serialDevice.productName),"
+  },
+  {
+   "file": "openterface/Views/USBDevicesView.swift",
+   "old": "TreeNode(title: \"Manufacturer\", value: serialDevice.manufacturer),",
+   "new": "TreeNode(title: String(localized: \"Manufacturer\"), value: serialDevice.manufacturer),"
+  },
+  {
+   "file": "openterface/Views/USBDevicesView.swift",
+   "old": "TreeNode(title: \"Vendor ID\", value: hexString(from: serialDevice.vendorID)),",
+   "new": "TreeNode(title: String(localized: \"Vendor ID\"), value: hexString(from: serialDevice.vendorID)),"
+  },
+  {
+   "file": "openterface/Views/USBDevicesView.swift",
+   "old": "TreeNode(title: \"Product ID\", value: hexString(from: serialDevice.productID)),",
+   "new": "TreeNode(title: String(localized: \"Product ID\"), value: hexString(from: serialDevice.productID)),"
+  },
+  {
+   "file": "openterface/Views/USBDevicesView.swift",
+   "old": "TreeNode(title: \"Location ID\", value: serialDevice.locationID),",
+   "new": "TreeNode(title: String(localized: \"Location ID\"), value: serialDevice.locationID),"
+  },
+  {
+   "file": "openterface/Views/USBDevicesView.swift",
+   "old": "TreeNode(title: \"Speed\", value: serialDevice.speed),",
+   "new": "TreeNode(title: String(localized: \"Speed\"), value: serialDevice.speed),"
+  },
+  {
+   "file": "openterface/Views/USBDevicesView.swift",
+   "old": "TreeNode(title: \"Serial Port Name\", value: AppStatus.serialPortName),",
+   "new": "TreeNode(title: String(localized: \"Serial Port Name\"), value: AppStatus.serialPortName),"
+  },
+  {
+   "file": "openterface/Views/USBDevicesView.swift",
+   "old": "TreeNode(title: \"Baud Rate\", value: String(AppStatus.serialPortBaudRate))",
+   "new": "TreeNode(title: String(localized: \"Baud Rate\"), value: String(AppStatus.serialPortBaudRate))"
+  },
+  {
+   "file": "openterface/Views/USBDevicesView.swift",
+   "old": "title: \"Keyboard Mouse Device\",",
+   "new": "title: String(localized: \"Keyboard Mouse Device\"),"
+  },
+  {
+   "file": "openterface/Views/USBDevicesView.swift",
+   "old": "title: \"Keyboard Mouse Device\",",
+   "new": "title: String(localized: \"Keyboard Mouse Device\"),"
+  },
+  {
+   "file": "openterface/Views/USBDevicesView.swift",
+   "old": "value: \"No serial device found\",",
+   "new": "value: String(localized: \"No serial device found\"),"
+  },
+  {
+   "file": "openterface/Views/USBDevicesView.swift",
+   "old": "SelectableDetailRow(label: \"Product Name\", value: device.productName)",
+   "new": "SelectableDetailRow(label: String(localized: \"Product Name\"), value: device.productName)"
+  },
+  {
+   "file": "openterface/Views/USBDevicesView.swift",
+   "old": "SelectableDetailRow(label: \"Manufacturer\", value: device.manufacturer)",
+   "new": "SelectableDetailRow(label: String(localized: \"Manufacturer\"), value: device.manufacturer)"
+  },
+  {
+   "file": "openterface/Views/USBDevicesView.swift",
+   "old": "SelectableDetailRow(label: \"Vendor ID\", value: hexString(device.vendorID))",
+   "new": "SelectableDetailRow(label: String(localized: \"Vendor ID\"), value: hexString(device.vendorID))"
+  },
+  {
+   "file": "openterface/Views/USBDevicesView.swift",
+   "old": "SelectableDetailRow(label: \"Product ID\", value: hexString(device.productID))",
+   "new": "SelectableDetailRow(label: String(localized: \"Product ID\"), value: hexString(device.productID))"
+  },
+  {
+   "file": "openterface/Views/USBDevicesView.swift",
+   "old": "SelectableDetailRow(label: \"Location ID\", value: device.locationID)",
+   "new": "SelectableDetailRow(label: String(localized: \"Location ID\"), value: device.locationID)"
+  },
+  {
+   "file": "openterface/Views/USBDevicesView.swift",
+   "old": "SelectableDetailRow(label: \"Speed\", value: device.speed)",
+   "new": "SelectableDetailRow(label: String(localized: \"Speed\"), value: device.speed)"
+  },
+  {
+   "file": "openterface/Views/USBDevicesView.swift",
+   "old": "SelectableDetailRow(label: \"Node Type\", value: node.nodeType == .root ? \"Root Hub\" : \"Hub Container\")",
+   "new": "SelectableDetailRow(label: String(localized: \"Node Type\"), value: node.nodeType == .root ? String(localized: \"Root Hub\") : String(localized: \"Hub Container\"))"
+  },
+  {
+   "file": "openterface/Views/USBDevicesView.swift",
+   "old": "SelectableDetailRow(label: \"Child Devices\", value: \"\\(children.count)\")",
+   "new": "SelectableDetailRow(label: String(localized: \"Child Devices\"), value: \"\\(children.count)\")"
+  },
+  {
+   "file": "openterface/openterfaceApp.swift",
+   "old": "@State private var mouseHideTitle = \"Auto-hide in Control Mode\"",
+   "new": "@State private var mouseHideTitle = String(localized: \"Auto-hide in Control Mode\")"
+  },
+  {
+   "file": "openterface/openterfaceApp.swift",
+   "old": "@State private var pasteBehaviorTitle = \"Ask Every Time\"",
+   "new": "@State private var pasteBehaviorTitle = String(localized: \"Ask Every Time\")"
+  },
+  {
+   "file": "openterface/openterfaceApp.swift",
+   "old": "if pasteBehaviorTitle == \"Ask Every Time\" {",
+   "new": "if pasteBehaviorTitle == String(localized: \"Ask Every Time\") {"
+  },
+  {
+   "file": "openterface/openterfaceApp.swift",
+   "old": "mouseHideTitle = \"Always Show Host Cursor\"",
+   "new": "mouseHideTitle = String(localized: \"Always Show Host Cursor\")"
+  },
+  {
+   "file": "openterface/openterfaceApp.swift",
+   "old": "mouseHideTitle = \"Auto-hide Host Cursor\"",
+   "new": "mouseHideTitle = String(localized: \"Auto-hide Host Cursor\")"
+  },
+  {
+   "file": "openterface/openterfaceApp.swift",
+   "old": "alert.messageText = \"Feature Unavailable\"",
+   "new": "alert.messageText = String(localized: \"Feature Unavailable\")"
+  },
+  {
+   "file": "openterface/openterfaceApp.swift",
+   "old": "alert.informativeText = \"OCR functionality requires macOS 12.3 or later.\"",
+   "new": "alert.informativeText = String(localized: \"OCR functionality requires macOS 12.3 or later.\")"
+  },
+  {
+   "file": "openterface/openterfaceApp.swift",
+   "old": "pasteBehaviorTitle = \"Ask Every Time\"",
+   "new": "pasteBehaviorTitle = String(localized: \"Ask Every Time\")"
+  },
+  {
+   "file": "openterface/openterfaceApp.swift",
+   "old": "@Published var absoluteTitle = \"Absolute ✓\"",
+   "new": "@Published var absoluteTitle = String(localized: \"Absolute ✓\")"
+  },
+  {
+   "file": "openterface/openterfaceApp.swift",
+   "old": "@Published var lowPerformanceTitle = \"🐢 Low Performance Target (30 Hz, 9600)\"",
+   "new": "@Published var lowPerformanceTitle = String(localized: \"🐢 Low Performance Target (30 Hz, 9600)\")"
+  },
+  {
+   "file": "openterface/openterfaceApp.swift",
+   "old": "@Published var casualUseTitle = \"🖥️ Casual Use (80 Hz, 9600)\"",
+   "new": "@Published var casualUseTitle = String(localized: \"🖥️ Casual Use (80 Hz, 9600)\")"
+  },
+  {
+   "file": "openterface/openterfaceApp.swift",
+   "old": "@Published var gamingTitle = \"🎮 Gaming (250 Hz, 115200)\"",
+   "new": "@Published var gamingTitle = String(localized: \"🎮 Gaming (250 Hz, 115200)\")"
+  },
+  {
+   "file": "openterface/openterfaceApp.swift",
+   "old": "@Published var maxPerformanceTitle = \"🐇 Max Performance (1000 Hz, 115200)\"",
+   "new": "@Published var maxPerformanceTitle = String(localized: \"🐇 Max Performance (1000 Hz, 115200)\")"
+  },
+  {
+   "file": "openterface/openterfaceApp.swift",
+   "old": "relativeHIDTitle = \"Relative (HID) ✓\"",
+   "new": "relativeHIDTitle = String(localized: \"Relative (HID) ✓\")"
+  },
+  {
+   "file": "openterface/openterfaceApp.swift",
+   "old": "relativeEventsTitle = \"Relative (Events) ✓\"",
+   "new": "relativeEventsTitle = String(localized: \"Relative (Events) ✓\")"
+  },
+  {
+   "file": "openterface/openterfaceApp.swift",
+   "old": "absoluteTitle = \"Absolute ✓\"",
+   "new": "absoluteTitle = String(localized: \"Absolute ✓\")"
+  },
+  {
+   "file": "openterface/openterfaceApp.swift",
+   "old": "lowPerformanceTitle = isLowPerformance ? \"🐢 Low Performance Target (30 Hz, 9600) ✓\" : \"🐢 Low Performance Target (30 Hz, 9600)\"",
+   "new": "lowPerformanceTitle = isLowPerformance ? String(localized: \"🐢 Low Performance Target (30 Hz, 9600) ✓\") : String(localized: \"🐢 Low Performance Target (30 Hz, 9600)\")"
+  },
+  {
+   "file": "openterface/openterfaceApp.swift",
+   "old": "casualUseTitle = isCasualUse ? \"🖥️ Casual Use (80 Hz, 9600) ✓\" : \"🖥️ Casual Use (80 Hz, 9600)\"",
+   "new": "casualUseTitle = isCasualUse ? String(localized: \"🖥️ Casual Use (80 Hz, 9600) ✓\") : String(localized: \"🖥️ Casual Use (80 Hz, 9600)\")"
+  },
+  {
+   "file": "openterface/openterfaceApp.swift",
+   "old": "gamingTitle = isGaming ? \"🎮 Gaming (250 Hz, 115200) ✓\" : \"🎮 Gaming (250 Hz, 115200)\"",
+   "new": "gamingTitle = isGaming ? String(localized: \"🎮 Gaming (250 Hz, 115200) ✓\") : String(localized: \"🎮 Gaming (250 Hz, 115200)\")"
+  },
+  {
+   "file": "openterface/openterfaceApp.swift",
+   "old": "maxPerformanceTitle = isMaxPerformance ? \"🐇 Max Performance (1000 Hz, 115200) ✓\" : \"🐇 Max Performance (1000 Hz, 115200)\"",
+   "new": "maxPerformanceTitle = isMaxPerformance ? String(localized: \"🐇 Max Performance (1000 Hz, 115200) ✓\") : String(localized: \"🐇 Max Performance (1000 Hz, 115200)\")"
+  },
+  {
+   "file": "openterface/openterfaceApp.swift",
+   "old": "window.title = \"USB Devices\"",
+   "new": "window.title = String(localized: \"USB Devices\")"
+  },
+  {
+   "file": "openterface/openterfaceApp.swift",
+   "old": "window.title = \"Firmware Update Tool\"",
+   "new": "window.title = String(localized: \"Firmware Update Tool\")"
+  },
+  {
+   "file": "openterface/Views/Settings/SettingsScreen.swift",
+   "old": "Text(tab.rawValue)",
+   "new": "Text(LocalizedStringKey(tab.rawValue))"
+  },
+  {
+   "file": "openterface/Views/Settings/MouseHIDSettingsView.swift",
+   "old": "Text(preset.rawValue)",
+   "new": "Text(LocalizedStringKey(preset.rawValue))"
+  },
+  {
+   "file": "openterface/AI/Views/ChatWindowRootView.swift",
+   "old": "Text(mode.rawValue).tag(mode)",
+   "new": "Text(LocalizedStringKey(mode.rawValue)).tag(mode)"
+  },
+  {
+   "file": "openterface/AI/Views/ChatWindowRootView.swift",
+   "old": "Text(\"\\(currentMode.rawValue) Mode\")",
+   "new": "Text(\"\\(NSLocalizedString(currentMode.rawValue, comment: \"\")) Mode\")"
+  },
+  {
+   "file": "openterface/openterfaceApp.swift",
+   "old": "alert.addButton(withTitle: \"OK\")",
+   "new": "alert.addButton(withTitle: String(localized: \"OK\"))"
+  },
+  {
+   "file": "openterface/AppDelegate.swift",
+   "old": "alert.addButton(withTitle: \"OK\")",
+   "new": "alert.addButton(withTitle: String(localized: \"OK\"))"
+  },
+  {
+   "file": "openterface/Managers/VideoManager.swift",
+   "old": "alert.addButton(withTitle: \"OK\")",
+   "new": "alert.addButton(withTitle: String(localized: \"OK\"))"
+  },
+  {
+   "file": "openterface/Managers/PermissionManager.swift",
+   "old": "alert.addButton(withTitle: \"OK\")",
+   "new": "alert.addButton(withTitle: String(localized: \"OK\"))"
+  },
+  {
+   "file": "openterface/Views/PlayerView.swift",
+   "old": "alert.messageText = \"⚠️ Target Frame Rate Too High\"",
+   "new": "alert.messageText = String(localized: \"⚠️ Target Frame Rate Too High\")"
+  },
+  {
+   "file": "openterface/Views/PlayerView.swift",
+   "old": "alert.addButton(withTitle: \"OK\")",
+   "new": "alert.addButton(withTitle: String(localized: \"OK\"))"
+  },
+  {
+   "file": "openterface/Views/ToolBar/WindowUtils.swift",
+   "old": "alert.addButton(withTitle: \"OK\")",
+   "new": "alert.addButton(withTitle: String(localized: \"OK\"))"
+  },
+  {
+   "file": "openterface/Managers/FirmwareManager.swift",
+   "old": "edidUpdateStatus = \"Validating EDID name...\"",
+   "new": "edidUpdateStatus = String(localized: \"Validating EDID name...\")"
+  },
+  {
+   "file": "openterface/Managers/FirmwareManager.swift",
+   "old": "edidUpdateStatus = \"Reading firmware header and EDID block...\"",
+   "new": "edidUpdateStatus = String(localized: \"Reading firmware header and EDID block...\")"
+  },
+  {
+   "file": "openterface/Managers/FirmwareManager.swift",
+   "old": "edidUpdateStatus = \"Writing EDID block and checksum...\"",
+   "new": "edidUpdateStatus = String(localized: \"Writing EDID block and checksum...\")"
+  },
+  {
+   "file": "openterface/Managers/FirmwareManager.swift",
+   "old": "edidUpdateStatus = \"Verifying written data...\"",
+   "new": "edidUpdateStatus = String(localized: \"Verifying written data...\")"
+  },
+  {
+   "file": "openterface/Managers/FirmwareManager.swift",
+   "old": "self.edidUpdateStatus = success ? \"EDID name updated successfully!\" : message",
+   "new": "self.edidUpdateStatus = success ? String(localized: \"EDID name updated successfully!\") : message"
+  },
+  {
+   "file": "openterface/Views/FirmwareUpdateView.swift",
+   "old": "verifyResultMessage = \"No video chipset detected. Ensure the Openterface device is connected.\"",
+   "new": "verifyResultMessage = String(localized: \"No video chipset detected. Ensure the Openterface device is connected.\")"
+  },
+  {
+   "file": "openterface/Views/FirmwareUpdateView.swift",
+   "old": "verifyResultMessage = \"Firmware verification is not yet supported for MS2130S devices.\"",
+   "new": "verifyResultMessage = String(localized: \"Firmware verification is not yet supported for MS2130S devices.\")"
+  },
+  {
+   "file": "openterface/Views/FirmwareUpdateView.swift",
+   "old": "verifyResultMessage = \"Could not determine firmware size.\"",
+   "new": "verifyResultMessage = String(localized: \"Could not determine firmware size.\")"
+  },
+  {
+   "file": "openterface/Views/FirmwareUpdateView.swift",
+   "old": "verifyResultMessage = \"Failed to read firmware at address 0x\\(String(format: \"%04X\", address)). Device may not be responding.\"",
+   "new": "verifyResultMessage = String(localized: \"Failed to read firmware at address 0x\\(String(format: \"%04X\", address)). Device may not be responding.\")"
+  },
+  {
+   "file": "openterface/Views/InputOverlayView.swift",
+   "old": "Text(\"  Mouse: \\(inputMonitor.hostMouseButtons.isEmpty ? \"None\" : inputMonitor.hostMouseButtons)\")",
+   "new": "Text(\"  Mouse: \\(inputMonitor.hostMouseButtons.isEmpty ? String(localized: \"None\") : inputMonitor.hostMouseButtons)\")"
+  },
+  {
+   "file": "openterface/Views/InputOverlayView.swift",
+   "old": "Text(\"  Mouse: \\(inputMonitor.targetMouseButtons.isEmpty ? \"None\" : inputMonitor.targetMouseButtons)\")",
+   "new": "Text(\"  Mouse: \\(inputMonitor.targetMouseButtons.isEmpty ? String(localized: \"None\") : inputMonitor.targetMouseButtons)\")"
+  },
+  {
+   "file": "openterface/Views/FirmwareUpdateView.swift",
+   "old": "Text(\"You have selected firmware file: \\(selectedFlashFile?.lastPathComponent ?? \"<unknown>\")\\n\\nThis will write directly to the device flash memory. Make sure your device is connected and you have the correct firmware file.\")",
+   "new": "Text(\"You have selected firmware file: \\(selectedFlashFile?.lastPathComponent ?? String(localized: \"<unknown>\"))\\n\\nThis will write directly to the device flash memory. Make sure your device is connected and you have the correct firmware file.\")"
+  },
+  {
+   "file": "openterface/Views/MacroPanelView.swift",
+   "old": "Text(\"No \\(showVerifiedMacros ? \"verified\" : \"unverified\") macros for \\(os.displayName). Tap the filter icon to show all OS macros.\")",
+   "new": "Text(\"No \\(showVerifiedMacros ? String(localized: \"verified\") : String(localized: \"unverified\")) macros for \\(os.displayName). Tap the filter icon to show all OS macros.\")"
+  },
+  {
+   "file": "openterface/Views/Settings/SettingsScreen.swift",
+   "old": "Text(\"Loaded files: \\(loadedFiles.isEmpty ? \"none\" : loadedFiles.joined(separator: \", \"))\")",
+   "new": "Text(\"Loaded files: \\(loadedFiles.isEmpty ? String(localized: \"none\") : loadedFiles.joined(separator: \", \"))\")"
+  },
+  {
+   "file": "openterface/AppDelegate.swift",
+   "old": "let editMenuItem = mainMenu.items.first(where: { $0.title == \"Edit\" }) else { return }",
+   "new": "let editMenuItem = mainMenu.items.first(where: { $0.title == String(localized: \"Edit\") }) else { return }"
+  },
+  {
+   "file": "openterface/AppDelegate.swift",
+   "old": "if let editMenuIndex = mainMenu.items.firstIndex(where: { $0.title == \"Edit\" }) {",
+   "new": "if let editMenuIndex = mainMenu.items.firstIndex(where: { $0.title == String(localized: \"Edit\") }) {"
+  },
+  {
+   "file": "openterface/AppDelegate.swift",
+   "old": "let placementMenuItem = viewMenu.items.first(where: { $0.title == \"Target Screen Placement\" }),",
+   "new": "let placementMenuItem = viewMenu.items.first(where: { $0.title == String(localized: \"Target Screen Placement\") }),"
+  },
+  {
+   "file": "openterface/AppDelegate.swift",
+   "old": "item.title = parallelManager.isParallelModeEnabled ? \"Exit Parallel Mode\" : \"Enter Parallel Mode\"",
+   "new": "item.title = parallelManager.isParallelModeEnabled ? String(localized: \"Exit Parallel Mode\") : String(localized: \"Enter Parallel Mode\")"
+  },
+  {
+   "file": "openterface/openterfaceApp.swift",
+   "old": "pasteBehaviorTitle = \"Host Paste\"",
+   "new": "pasteBehaviorTitle = String(localized: \"Host Paste\")"
+  },
+  {
+   "file": "openterface/openterfaceApp.swift",
+   "old": "pasteBehaviorTitle = \"Local Paste\"",
+   "new": "pasteBehaviorTitle = String(localized: \"Local Paste\")"
+  },
+  {
+   "file": "openterface/openterfaceApp.swift",
+   "old": "controller.window?.title = \"Settings\"",
+   "new": "controller.window?.title = String(localized: \"Settings\")"
+  },
+  {
+   "file": "openterface/openterfaceApp.swift",
+   "old": "@Published var relativeHIDTitle = \"Relative (HID)\"",
+   "new": "@Published var relativeHIDTitle = String(localized: \"Relative (HID)\")"
+  },
+  {
+   "file": "openterface/openterfaceApp.swift",
+   "old": "@Published var relativeEventsTitle = \"Relative (Events)\"",
+   "new": "@Published var relativeEventsTitle = String(localized: \"Relative (Events)\")"
+  },
+  {
+   "file": "openterface/openterfaceApp.swift",
+   "old": "relativeEventsTitle = \"Relative (Events)\"",
+   "new": "relativeEventsTitle = String(localized: \"Relative (Events)\")"
+  },
+  {
+   "file": "openterface/openterfaceApp.swift",
+   "old": "absoluteTitle = \"Absolute\"",
+   "new": "absoluteTitle = String(localized: \"Absolute\")"
+  },
+  {
+   "file": "openterface/openterfaceApp.swift",
+   "old": "relativeHIDTitle = \"Relative (HID)\"",
+   "new": "relativeHIDTitle = String(localized: \"Relative (HID)\")"
+  },
+  {
+   "file": "openterface/openterfaceApp.swift",
+   "old": "window.title = \"EDID Monitor Name Editor\"",
+   "new": "window.title = String(localized: \"EDID Monitor Name Editor\")"
+  },
+  {
+   "file": "openterface/Settings/UserSetting.swift",
+   "old": "return \"Relative (HID)\"",
+   "new": "return String(localized: \"Relative (HID)\")"
+  },
+  {
+   "file": "openterface/Settings/UserSetting.swift",
+   "old": "return \"Relative (Events)\"",
+   "new": "return String(localized: \"Relative (Events)\")"
+  },
+  {
+   "file": "openterface/Settings/UserSetting.swift",
+   "old": "return \"Absolute\"",
+   "new": "return String(localized: \"Absolute\")"
+  },
+  {
+   "file": "openterface/Settings/UserSetting.swift",
+   "old": "return \"Host Paste\"",
+   "new": "return String(localized: \"Host Paste\")"
+  },
+  {
+   "file": "openterface/Settings/UserSetting.swift",
+   "old": "return \"Local Paste\"",
+   "new": "return String(localized: \"Local Paste\")"
+  },
+  {
+   "file": "openterface/Settings/UserSetting.swift",
+   "old": "return \"Custom Aspect Ratio\"",
+   "new": "return String(localized: \"Custom Aspect Ratio\")"
+  },
+  {
+   "file": "openterface/Settings/UserSetting.swift",
+   "old": "return \"HID Resolution (Device Info)\"",
+   "new": "return String(localized: \"HID Resolution (Device Info)\")"
+  },
+  {
+   "file": "openterface/Settings/UserSetting.swift",
+   "old": "return \"Active Resolution (Auto-Detect)\"",
+   "new": "return String(localized: \"Active Resolution (Auto-Detect)\")"
+  },
+  {
+   "file": "openterface/Settings/UserSetting.swift",
+   "old": "return \"Use a custom aspect ratio specified by the user\"",
+   "new": "return String(localized: \"Use a custom aspect ratio specified by the user\")"
+  },
+  {
+   "file": "openterface/Managers/StatusBarManager.swift",
+   "old": "parallelModeMenuItem = NSMenuItem(title: \"Enter Parallel Mode\", action: #selector(toggleParallelMode), keyEquivalent: \"\")",
+   "new": "parallelModeMenuItem = NSMenuItem(title: String(localized: \"Enter Parallel Mode\"), action: #selector(toggleParallelMode), keyEquivalent: \"\")"
+  },
+  {
+   "file": "openterface/Managers/StatusBarManager.swift",
+   "old": "let placementMenuItem = NSMenuItem(title: \"Target Screen Placement\", action: nil, keyEquivalent: \"\")",
+   "new": "let placementMenuItem = NSMenuItem(title: String(localized: \"Target Screen Placement\"), action: nil, keyEquivalent: \"\")"
+  },
+  {
+   "file": "openterface/Managers/StatusBarManager.swift",
+   "old": "parallelModeMenuItem.title = \"Exit Parallel Mode\"",
+   "new": "parallelModeMenuItem.title = String(localized: \"Exit Parallel Mode\")"
+  },
+  {
+   "file": "openterface/Managers/StatusBarManager.swift",
+   "old": "parallelModeMenuItem.title = \"Enter Parallel Mode\"",
+   "new": "parallelModeMenuItem.title = String(localized: \"Enter Parallel Mode\")"
+  },
+  {
+   "file": "openterface/Managers/StatusBarManager.swift",
+   "old": "let placementMenuItem = menu.items.first(where: { $0.title == \"Target Screen Placement\" }),",
+   "new": "let placementMenuItem = menu.items.first(where: { $0.title == String(localized: \"Target Screen Placement\") }),"
+  },
+  {
+   "file": "openterface/Managers/PermissionManager.swift",
+   "old": "alert.addButton(withTitle: \"Cancel\")",
+   "new": "alert.addButton(withTitle: String(localized: \"Cancel\"))"
+  },
+  {
+   "file": "openterface/AI/Views/ChatPlanCardView.swift",
+   "old": "return \"Running\"",
+   "new": "return String(localized: \"Running\")"
+  },
+  {
+   "file": "openterface/Views/AppInfoOverlayView.swift",
+   "old": "(\"Status\", AppStatus.isControlChipsetReady ? \"Ready\" : \"Not Ready\"),",
+   "new": "(String(localized: \"Status\"), AppStatus.isControlChipsetReady ? String(localized: \"Ready\") : String(localized: \"Not Ready\")),"
+  },
+  {
+   "file": "openterface/Views/AppInfoOverlayView.swift",
+   "old": "(\"Target\", AppStatus.isTargetConnected ? \"✓\" : \"✗\"),",
+   "new": "(String(localized: \"Target\"), AppStatus.isTargetConnected ? \"✓\" : \"✗\"),"
+  },
+  {
+   "file": "openterface/Views/AppInfoOverlayView.swift",
+   "old": "(\"USB\", AppStatus.isUSBSwitchConnectToTarget ? \"Target\" : \"Host\")",
+   "new": "(\"USB\", AppStatus.isUSBSwitchConnectToTarget ? String(localized: \"Target\") : String(localized: \"Host\"))"
+  },
+  {
+   "file": "openterface/Views/DefectReportDialog.swift",
+   "old": "copyEmailButton.title = \"Copy\"",
+   "new": "copyEmailButton.title = String(localized: \"Copy\")"
+  },
+  {
+   "file": "openterface/Views/DefectReportDialog.swift",
+   "old": "alert.addButton(withTitle: \"Done\")",
+   "new": "alert.addButton(withTitle: String(localized: \"Done\"))"
+  },
+  {
+   "file": "openterface/Views/DefectReportDialog.swift",
+   "old": "self.button.title = \"Copied!\"",
+   "new": "self.button.title = String(localized: \"Copied!\")"
+  },
+  {
+   "file": "openterface/Views/DefectReportDialog.swift",
+   "old": "self?.button.title = \"Copy\"",
+   "new": "self?.button.title = String(localized: \"Copy\")"
+  },
+  {
+   "file": "openterface/Views/Settings/RemoteControlSettingsView.swift",
+   "old": "return \"Connected\"",
+   "new": "return String(localized: \"Connected\")"
+  },
+  {
+   "file": "openterface/Views/Settings/RemoteControlSettingsView.swift",
+   "old": "return \"Error\"",
+   "new": "return String(localized: \"Error\")"
+  },
+  {
+   "file": "openterface/Views/ToolBar/WindowUtils.swift",
+   "old": "settingsWindow.title = \"Aspect Ratio & Video Settings\"",
+   "new": "settingsWindow.title = String(localized: \"Aspect Ratio & Video Settings\")"
+  },
+  {
+   "file": "openterface/Views/ToolBar/WindowUtils.swift",
+   "old": "let showAlertCheckbox = NSButton(checkboxWithTitle: \"Show HID resolution change alerts\", target: nil, action: nil)",
+   "new": "let showAlertCheckbox = NSButton(checkboxWithTitle: String(localized: \"Show HID resolution change alerts\"), target: nil, action: nil)"
+  },
+  {
+   "file": "openterface/Views/ToolBar/WindowUtils.swift",
+   "old": "alert.addButton(withTitle: \"Cancel\")",
+   "new": "alert.addButton(withTitle: String(localized: \"Cancel\"))"
+  },
+  {
+   "file": "openterface/Views/ToolBar/ToolbarContentView.swift",
+   "old": "isKeyboardConnected == true ? \"Connected\" :",
+   "new": "isKeyboardConnected == true ? String(localized: \"Connected\") :"
+  },
+  {
+   "file": "openterface/Views/ToolBar/ToolbarContentView.swift",
+   "old": "isMouseConnected == true ? \"Connected\" :",
+   "new": "isMouseConnected == true ? String(localized: \"Connected\") :"
+  }
+ ]
+}
