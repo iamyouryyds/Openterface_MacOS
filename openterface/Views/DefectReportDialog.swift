@@ -51,13 +51,13 @@ class DefectReportDialog {
         onStatusMessage("📧 Showing email template dialog...")
         
         let alert = NSAlert()
-        alert.messageText = "📧 Defect Report - Ready to Send"
-        alert.informativeText = "Please fill in your Order ID (mandatory) and review the email template below."
+        alert.messageText = String(localized: "📧 Defect Report - Ready to Send")
+        alert.informativeText = String(localized: "Please fill in your Order ID (mandatory) and review the email template below.")
         alert.alertStyle = .informational
         
         // Create OrderID input field
         let orderIDLabel = NSTextField(frame: NSRect(x: 0, y: 0, width: 100, height: 20))
-        orderIDLabel.stringValue = "Order ID: *"
+        orderIDLabel.stringValue = String(localized: "Order ID: *")
         orderIDLabel.isBezeled = false
         orderIDLabel.drawsBackground = false
         orderIDLabel.isEditable = false
@@ -67,7 +67,7 @@ class DefectReportDialog {
         orderIDField.isBezeled = true
         orderIDField.drawsBackground = true
         orderIDField.backgroundColor = .textBackgroundColor
-        orderIDField.placeholderString = "Enter your Order ID (e.g., 123456)"
+        orderIDField.placeholderString = String(localized: "Enter your Order ID (e.g., 123456)")
         
         let orderIDContainer = NSView(frame: NSRect(x: 0, y: 0, width: 600, height: 30))
         orderIDContainer.addSubview(orderIDLabel)
@@ -75,7 +75,7 @@ class DefectReportDialog {
         
         // Create Your Name input field
         let nameLabel = NSTextField(frame: NSRect(x: 0, y: 0, width: 100, height: 20))
-        nameLabel.stringValue = "Your Name:"
+        nameLabel.stringValue = String(localized: "Your Name:")
         nameLabel.isBezeled = false
         nameLabel.drawsBackground = false
         nameLabel.isEditable = false
@@ -85,7 +85,7 @@ class DefectReportDialog {
         nameField.isBezeled = true
         nameField.drawsBackground = true
         nameField.backgroundColor = .textBackgroundColor
-        nameField.placeholderString = "Enter your name"
+        nameField.placeholderString = String(localized: "Enter your name")
         
         let nameContainer = NSView(frame: NSRect(x: 0, y: 0, width: 600, height: 30))
         nameContainer.addSubview(nameLabel)
@@ -93,7 +93,7 @@ class DefectReportDialog {
         
         // Create support email section
         let supportEmailLabel = NSTextField(frame: NSRect(x: 0, y: 0, width: 100, height: 20))
-        supportEmailLabel.stringValue = "Send To:"
+        supportEmailLabel.stringValue = String(localized: "Send To:")
         supportEmailLabel.isBezeled = false
         supportEmailLabel.drawsBackground = false
         supportEmailLabel.isEditable = false
@@ -109,7 +109,7 @@ class DefectReportDialog {
         supportEmailField.font = NSFont.systemFont(ofSize: 11)
         
         let copyEmailButton = NSButton(frame: NSRect(x: 410, y: 2, width: 70, height: 20))
-        copyEmailButton.title = "Copy"
+        copyEmailButton.title = String(localized: "Copy")
         copyEmailButton.bezelStyle = .rounded
         copyEmailButton.font = NSFont.systemFont(ofSize: 10)
         copyEmailButton.target = nil
@@ -160,7 +160,7 @@ class DefectReportDialog {
         
         // Path label
         let pathLabel = NSTextField(frame: NSRect(x: 12, y: 70, width: 576, height: 16))
-        pathLabel.stringValue = "Location: \(reportDir.path)"
+        pathLabel.stringValue = String(localized: "Location: \(reportDir.path)")
         pathLabel.isBezeled = false
         pathLabel.drawsBackground = false
         pathLabel.isEditable = false
@@ -219,7 +219,7 @@ class DefectReportDialog {
         
         // Create "Copy to Clipboard" button as a normal button
         let copyToClipboardButton = NSButton(frame: NSRect(x: 310, y: 5, width: 130, height: 20))
-        copyToClipboardButton.title = "Copy to Clipboard"
+        copyToClipboardButton.title = String(localized: "Copy to Clipboard")
         copyToClipboardButton.bezelStyle = .rounded
         copyToClipboardButton.font = NSFont.systemFont(ofSize: 10)
         copyToClipboardButton.isEnabled = false
@@ -227,7 +227,7 @@ class DefectReportDialog {
         
         // Create "Open Log Folder" button as a normal button
         let openLogFolderButton = NSButton(frame: NSRect(x: 450, y: 5, width: 130, height: 20))
-        openLogFolderButton.title = "Open Log Folder"
+        openLogFolderButton.title = String(localized: "Open Log Folder")
         openLogFolderButton.bezelStyle = .rounded
         openLogFolderButton.font = NSFont.systemFont(ofSize: 10)
         containerView.addSubview(openLogFolderButton)
@@ -238,7 +238,7 @@ class DefectReportDialog {
         alert.accessoryView = containerView
         
         // Add main dialog buttons
-        alert.addButton(withTitle: "Done")
+        alert.addButton(withTitle: String(localized: "Done"))
         
         // Set up copy email button with action
         class CopyEmailAction: NSObject {
@@ -251,9 +251,9 @@ class DefectReportDialog {
             @objc func doCopyEmail() {
                 NSPasteboard.general.clearContents()
                 NSPasteboard.general.setString("support@openterface.com", forType: .string)
-                self.button.title = "Copied!"
+                self.button.title = String(localized: "Copied!")
                 DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) { [weak self] in
-                    self?.button.title = "Copy"
+                    self?.button.title = String(localized: "Copy")
                 }
             }
         }
@@ -286,9 +286,9 @@ class DefectReportDialog {
                     NSPasteboard.general.clearContents()
                     NSPasteboard.general.setString(fullContent, forType: .string)
                     
-                    self.button.title = "Copied!"
+                    self.button.title = String(localized: "Copied!")
                     DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) { [weak self] in
-                        self?.button.title = "Copy to Clipboard"
+                        self?.button.title = String(localized: "Copy to Clipboard")
                     }
                 }
                 // Keep dialog open

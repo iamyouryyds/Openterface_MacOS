@@ -1036,7 +1036,7 @@ class FirmwareManager: ObservableObject {
         await MainActor.run {
             isEdidUpdateInProgress = true
             edidUpdateProgress = 0.0
-            edidUpdateStatus = "Validating EDID name..."
+            edidUpdateStatus = String(localized: "Validating EDID name...")
         }
 
         guard !name.isEmpty, name.count <= 12 else {
@@ -1051,7 +1051,7 @@ class FirmwareManager: ObservableObject {
 
         await MainActor.run {
             edidUpdateProgress = 0.1
-            edidUpdateStatus = "Reading firmware header and EDID block..."
+            edidUpdateStatus = String(localized: "Reading firmware header and EDID block...")
         }
 
         // Step 1: Read firmware header to get total size
@@ -1150,7 +1150,7 @@ class FirmwareManager: ObservableObject {
 
         await MainActor.run {
             edidUpdateProgress = 0.3
-            edidUpdateStatus = "Writing EDID block and checksum..."
+            edidUpdateStatus = String(localized: "Writing EDID block and checksum...")
         }
 
         // Step 6: Write only the modified EDID block (128 bytes)
@@ -1167,7 +1167,7 @@ class FirmwareManager: ObservableObject {
 
         await MainActor.run {
             edidUpdateProgress = 0.9
-            edidUpdateStatus = "Verifying written data..."
+            edidUpdateStatus = String(localized: "Verifying written data...")
         }
 
         // Step 8: Verify by reading back EDID block
@@ -1218,7 +1218,7 @@ class FirmwareManager: ObservableObject {
         Task { @MainActor in
             self.isEdidUpdateInProgress = false
             self.edidUpdateProgress = success ? 1.0 : self.edidUpdateProgress
-            self.edidUpdateStatus = success ? "EDID name updated successfully!" : message
+            self.edidUpdateStatus = success ? String(localized: "EDID name updated successfully!") : message
             self.edidUpdateCompleteSubject.send((success, message))
         }
     }

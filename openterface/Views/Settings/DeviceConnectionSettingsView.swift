@@ -272,7 +272,7 @@ struct DeviceConnectionSettingsView: View {
         case .ch32v208:
             return "CH32V208"
         case .unknown:
-            return "Not Detected"
+            return String(localized: "Not Detected")
         }
     }
 
@@ -285,7 +285,7 @@ struct DeviceConnectionSettingsView: View {
         case .ms2130s:
             return "MS2130S"
         case .unknown:
-            return "Not Detected"
+            return String(localized: "Not Detected")
         }
     }
 

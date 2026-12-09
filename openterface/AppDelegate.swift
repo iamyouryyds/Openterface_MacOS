@@ -309,7 +309,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
 
     @objc private func handleVNCConnectRequested(_ notification: Notification) {
         guard UserSettings.shared.connectionProtocolMode == .vnc else {
-            AppStatus.protocolLastErrorMessage = "Switch to VNC mode first before connecting."
+            AppStatus.protocolLastErrorMessage = String(localized: "Switch to VNC mode first before connecting.")
             AppStatus.protocolSessionState = .error
             return
         }
@@ -326,7 +326,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
 
     @objc private func handleRDPConnectRequested(_ notification: Notification) {
         guard UserSettings.shared.connectionProtocolMode == .rdp else {
-            AppStatus.protocolLastErrorMessage = "Switch to RDP mode first before connecting."
+            AppStatus.protocolLastErrorMessage = String(localized: "Switch to RDP mode first before connecting.")
             AppStatus.protocolSessionState = .error
             return
         }
@@ -365,9 +365,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
 
             let alert = NSAlert()
             alert.alertStyle = .warning
-            alert.messageText = "\(mode.displayName) Connection Error"
+            alert.messageText = String(localized: "\(mode.displayName) Connection Error")
             alert.informativeText = message
-            alert.addButton(withTitle: "OK")
+            alert.addButton(withTitle: String(localized: "OK"))
 
             let completion: () -> Void = { [weak self] in
                 self?.isShowingProtocolErrorAlert = false
@@ -448,7 +448,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     private func removeEditMenuExtras() {
         func doRemove() {
             guard let mainMenu = NSApp.mainMenu,
-                  let editMenuItem = mainMenu.items.first(where: { $0.title == "Edit" }) else { return }
+                  let editMenuItem = mainMenu.items.first(where: { $0.title == String(localized: "Edit") }) else { return }
             guard let editMenu = editMenuItem.submenu else { return }
 
             // Collect indices to remove (avoid mutating while iterating)
@@ -679,7 +679,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     // Update aspect ratio menu items status
     func updateAspectRatioMenuItems() {
         guard let mainMenu = NSApp.mainMenu,
-              let viewMenuItem = mainMenu.items.first(where: { $0.title == "View" || $0.title == "View" }),
+              let viewMenuItem = mainMenu.items.first(where: { $0.title == String(localized: "View") || $0.title == String(localized: "View") }),
               let viewMenu = viewMenuItem.submenu,
               let aspectRatioMenuItem = viewMenu.items.first(where: { $0.title == "Screen Ratio" }),
               let aspectRatioMenu = aspectRatioMenuItem.submenu else { return }
@@ -704,7 +704,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         guard let mainMenu = NSApp.mainMenu else { return }
         
         // Find or create the "View" menu
-        var viewMenuItem = mainMenu.items.first { $0.title == "View" }
+        var viewMenuItem = mainMenu.items.first { $0.title == String(localized: "View") }
         var viewMenu: NSMenu
         
         if let existingViewMenuItem = viewMenuItem {
@@ -712,17 +712,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             if let existingMenu = existingViewMenuItem.submenu {
                 viewMenu = existingMenu
             } else {
-                viewMenu = NSMenu(title: "View")
+                viewMenu = NSMenu(title: String(localized: "View"))
                 existingViewMenuItem.submenu = viewMenu
             }
         } else {
             // Create a new View menu
-            viewMenu = NSMenu(title: "View")
-            let newViewMenuItem = NSMenuItem(title: "View", action: nil, keyEquivalent: "")
+            viewMenu = NSMenu(title: String(localized: "View"))
+            let newViewMenuItem = NSMenuItem(title: String(localized: "View"), action: nil, keyEquivalent: "")
             newViewMenuItem.submenu = viewMenu
             
             // Find a suitable position to insert the new menu (usually after "File" and "Edit")
-            if let editMenuIndex = mainMenu.items.firstIndex(where: { $0.title == "Edit" }) {
+            if let editMenuIndex = mainMenu.items.firstIndex(where: { $0.title == String(localized: "Edit") }) {
                 mainMenu.insertItem(newViewMenuItem, at: editMenuIndex + 1)
             } else {
                 mainMenu.addItem(newViewMenuItem)
@@ -765,9 +765,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
 
     private func updatePlacementMenuItems() {
         guard let mainMenu = NSApp.mainMenu,
-              let viewMenuItem = mainMenu.items.first(where: { $0.title == "View" }),
+              let viewMenuItem = mainMenu.items.first(where: { $0.title == String(localized: "View") }),
               let viewMenu = viewMenuItem.submenu,
-              let placementMenuItem = viewMenu.items.first(where: { $0.title == "Target Screen Placement" }),
+              let placementMenuItem = viewMenu.items.first(where: { $0.title == String(localized: "Target Screen Placement") }),
               let placementMenu = placementMenuItem.submenu else { return }
 
         for item in placementMenu.items {
@@ -788,11 +788,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
 
     private func updateParallelMenuItemTitle() {
         guard let mainMenu = NSApp.mainMenu,
-              let viewMenuItem = mainMenu.items.first(where: { $0.title == "View" }),
+              let viewMenuItem = mainMenu.items.first(where: { $0.title == String(localized: "View") }),
               let viewMenu = viewMenuItem.submenu else { return }
 
         if let item = viewMenu.items.first(where: { $0.action == #selector(toggleParallelModeMenu(_:)) }) {
-            item.title = parallelManager.isParallelModeEnabled ? "Exit Parallel Mode" : "Enter Parallel Mode"
+            item.title = parallelManager.isParallelModeEnabled ? String(localized: "Exit Parallel Mode") : String(localized: "Enter Parallel Mode")
         }
     }
 

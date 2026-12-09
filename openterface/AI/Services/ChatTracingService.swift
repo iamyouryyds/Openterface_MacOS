@@ -191,7 +191,7 @@ final class ChatTracingService {
 
     func startAgentRequestStatus(for messageID: UUID) {
         context.pendingAgentRequestStarts[messageID] = Date()
-        context.agentRequestStatuses[messageID] = GuideAutoNextStatus(phase: .thinking, text: "Thinking...")
+        context.agentRequestStatuses[messageID] = GuideAutoNextStatus(phase: .thinking, text: String(localized: "Thinking..."))
     }
 
     func completeAgentRequestStatus(for messageID: UUID) {
@@ -213,14 +213,14 @@ final class ChatTracingService {
 
     func cancelAgentRequestStatus(for messageID: UUID) {
         context.pendingAgentRequestStarts.removeValue(forKey: messageID)
-        context.agentRequestStatuses[messageID] = GuideAutoNextStatus(phase: .cancelled, text: "Canceled")
+        context.agentRequestStatuses[messageID] = GuideAutoNextStatus(phase: .cancelled, text: String(localized: "Canceled"))
     }
 
     // MARK: - Guide auto-next status lifecycle
 
     func startGuideAutoNextStatus(for messageID: UUID) {
         context.pendingGuideAutoNextStarts[messageID] = Date()
-        context.guideAutoNextStatuses[messageID] = GuideAutoNextStatus(phase: .thinking, text: "Thinking...")
+        context.guideAutoNextStatuses[messageID] = GuideAutoNextStatus(phase: .thinking, text: String(localized: "Thinking..."))
     }
 
     func completeGuideAutoNextStatus(for messageID: UUID) {
@@ -242,6 +242,6 @@ final class ChatTracingService {
 
     func cancelGuideAutoNextStatus(for messageID: UUID) {
         context.pendingGuideAutoNextStarts.removeValue(forKey: messageID)
-        context.guideAutoNextStatuses[messageID] = GuideAutoNextStatus(phase: .cancelled, text: "Canceled")
+        context.guideAutoNextStatuses[messageID] = GuideAutoNextStatus(phase: .cancelled, text: String(localized: "Canceled"))
     }
 }

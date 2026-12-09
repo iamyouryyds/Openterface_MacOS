@@ -241,7 +241,7 @@ struct CapsLockIndicatorView: View {
         LockIndicatorButton(
             title: "CAPS",
             isOn: serialPortStatus.isCapLockOn || keyboardManager.isCapsLockOn,
-            helpText: serialPortStatus.isCapLockOn || keyboardManager.isCapsLockOn ? "Caps Lock is ON – click to toggle target" : "Caps Lock is OFF – click to toggle target"
+            helpText: serialPortStatus.isCapLockOn || keyboardManager.isCapsLockOn ? String(localized: "Caps Lock is ON – click to toggle target") : String(localized: "Caps Lock is OFF – click to toggle target")
         ) {
             KeyboardManager.shared.toggleCapsLock()
         }
@@ -256,7 +256,7 @@ struct NumLockIndicatorView: View {
         LockIndicatorButton(
             title: "NUM",
             isOn: serialPortStatus.isNumLockOn,
-            helpText: serialPortStatus.isNumLockOn ? "Target Num Lock is ON – click to toggle" : "Target Num Lock is OFF – click to toggle"
+            helpText: serialPortStatus.isNumLockOn ? String(localized: "Target Num Lock is ON – click to toggle") : String(localized: "Target Num Lock is OFF – click to toggle")
         ) {
             KeyboardManager.shared.toggleNumLock()
         }
@@ -271,7 +271,7 @@ struct ScrollLockIndicatorView: View {
         LockIndicatorButton(
             title: "SCR",
             isOn: serialPortStatus.isScrollOn,
-            helpText: serialPortStatus.isScrollOn ? "Target Scroll Lock is ON – click to toggle" : "Target Scroll Lock is OFF – click to toggle"
+            helpText: serialPortStatus.isScrollOn ? String(localized: "Target Scroll Lock is ON – click to toggle") : String(localized: "Target Scroll Lock is OFF – click to toggle")
         ) {
             KeyboardManager.shared.toggleScrollLock()
         }

@@ -565,7 +565,7 @@ class USBDevicesManager: USBDevicesManagerProtocol {
                     if defaultSerialDevice == nil {
                         defaultSerialDevice = group.first { device in
                             // Check by product name
-                            if device.productName.contains("Serial") {
+                            if device.productName.contains(String(localized: "Serial")) {
                                 return true
                             }
                             // Check by chipset type (CH9329 or CH32V208)

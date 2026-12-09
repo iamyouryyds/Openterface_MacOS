@@ -48,10 +48,10 @@ struct ChatWindowRootView: View {
 
     private var placeholderDescription: String {
         switch currentMode {
-        case .chat: return "Start a standard conversation. The AI will respond with text and screenshot."
-        case .agentic: return "AI can directly execute actions on the target device using tools."
-        case .planner: return "AI will create a multi-step plan for your approval before executing."
-        case .guide: return "AI will give you turn-by-turn guidance to accomplish your goal manually."
+        case .chat: return String(localized: "Start a standard conversation. The AI will respond with text and screenshot.")
+        case .agentic: return String(localized: "AI can directly execute actions on the target device using tools.")
+        case .planner: return String(localized: "AI will create a multi-step plan for your approval before executing.")
+        case .guide: return String(localized: "AI will give you turn-by-turn guidance to accomplish your goal manually.")
         }
     }
 
@@ -97,7 +97,7 @@ struct ChatWindowRootView: View {
             HStack {
                 Picker("Mode", selection: chatModeBinding) {
                     ForEach(ChatRunMode.allCases) { mode in
-                        Text(mode.rawValue).tag(mode)
+                        Text(LocalizedStringKey(mode.rawValue)).tag(mode)
                     }
                 }
                 .pickerStyle(.menu)
@@ -192,7 +192,7 @@ struct ChatWindowRootView: View {
                                     .font(.system(size: 32))
                                     .foregroundColor(.secondary.opacity(0.5))
                                     .padding(.bottom, 4)
-                                Text("\(currentMode.rawValue) Mode")
+                                Text("\(NSLocalizedString(currentMode.rawValue, comment: "")) Mode")
                                     .font(.headline)
                                     .foregroundColor(.secondary)
                                 Text(placeholderDescription)

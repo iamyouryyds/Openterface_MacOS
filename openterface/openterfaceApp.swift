@@ -85,8 +85,8 @@ struct openterfaceApp: App {
     }
     
     @State private var logModeTitle = "No logging ✓"
-    @State private var mouseHideTitle = "Auto-hide in Control Mode"
-    @State private var pasteBehaviorTitle = "Ask Every Time"
+    @State private var mouseHideTitle = String(localized: "Auto-hide in Control Mode")
+    @State private var pasteBehaviorTitle = String(localized: "Ask Every Time")
     
     @State private var _switchToTarget = false
     @State private var _isRecording = false
@@ -139,7 +139,7 @@ struct openterfaceApp: App {
                     .modifier(appToolbarModifier)
                     .onReceive(timer) { _ in
                         // Initialize paste behavior title on first run
-                        if pasteBehaviorTitle == "Ask Every Time" {
+                        if pasteBehaviorTitle == String(localized: "Ask Every Time") {
                             pasteBehaviorTitle = UserSettings.shared.pasteBehavior.menuDisplayName
                         }
                         
@@ -444,9 +444,9 @@ struct openterfaceApp: App {
                     Button(action: {
                         UserSettings.shared.isAbsoluteModeMouseHide = !UserSettings.shared.isAbsoluteModeMouseHide
                         if UserSettings.shared.isAbsoluteModeMouseHide {
-                            mouseHideTitle = "Always Show Host Cursor"
+                            mouseHideTitle = String(localized: "Always Show Host Cursor")
                         } else {
-                            mouseHideTitle = "Auto-hide Host Cursor"
+                            mouseHideTitle = String(localized: "Auto-hide Host Cursor")
                         }
                     }, label: {
                         Text(mouseHideTitle)
@@ -631,9 +631,9 @@ struct openterfaceApp: App {
                         ocrManager.startAreaSelection()
                     } else {
                         let alert = NSAlert()
-                        alert.messageText = "Feature Unavailable"
-                        alert.informativeText = "OCR functionality requires macOS 12.3 or later."
-                        alert.addButton(withTitle: "OK")
+                        alert.messageText = String(localized: "Feature Unavailable")
+                        alert.informativeText = String(localized: "OCR functionality requires macOS 12.3 or later.")
+                        alert.addButton(withTitle: String(localized: "OK"))
                         alert.runModal()
                     }
                 }) {
@@ -661,19 +661,19 @@ struct openterfaceApp: App {
                 Menu("Paste Behavior: \(pasteBehaviorTitle)") {
                     Button("Ask Every Time\(UserSettings.shared.pasteBehavior == .askEveryTime ? " ✓" : "")") {
                         UserSettings.shared.pasteBehavior = .askEveryTime
-                        pasteBehaviorTitle = "Ask Every Time"
+                        pasteBehaviorTitle = String(localized: "Ask Every Time")
                         log.log(content: "Paste behavior set to: Ask Every Time")
                     }
                     
                     Button("Host Paste\(UserSettings.shared.pasteBehavior == .alwaysPasteToTarget ? " ✓" : "")") {
                         UserSettings.shared.pasteBehavior = .alwaysPasteToTarget
-                        pasteBehaviorTitle = "Host Paste"
+                        pasteBehaviorTitle = String(localized: "Host Paste")
                         log.log(content: "Paste behavior set to: Auto Host Paste")
                     }
                     
                     Button("Local Paste\(UserSettings.shared.pasteBehavior == .alwaysPassToTarget ? " ✓" : "")") {
                         UserSettings.shared.pasteBehavior = .alwaysPassToTarget
-                        pasteBehaviorTitle = "Local Paste"
+                        pasteBehaviorTitle = String(localized: "Local Paste")
                         log.log(content: "Paste behavior set to: Local Paste")
                     }
                 }
@@ -854,7 +854,7 @@ struct openterfaceApp: App {
         NSApp.activate(ignoringOtherApps: true)
         let detailView = SettingsScreen()
         let controller = SettingsScreenWC(rootView: detailView)
-        controller.window?.title = "Settings"
+        controller.window?.title = String(localized: "Settings")
         controller.showWindow(nil)
         NSApp.activate(ignoringOtherApps: false)
     }
@@ -995,15 +995,15 @@ final class AppState: ObservableObject {
     private var  logger = DependencyContainer.shared.resolve(LoggerProtocol.self)
     
     // Published properties for menu titles
-    @Published var relativeHIDTitle = "Relative (HID)"
-    @Published var relativeEventsTitle = "Relative (Events)"
-    @Published var absoluteTitle = "Absolute ✓"
+    @Published var relativeHIDTitle = String(localized: "Relative (HID)")
+    @Published var relativeEventsTitle = String(localized: "Relative (Events)")
+    @Published var absoluteTitle = String(localized: "Absolute ✓")
     
     // Performance preset titles
-    @Published var lowPerformanceTitle = "🐢 Low Performance Target (30 Hz, 9600)"
-    @Published var casualUseTitle = "🖥️ Casual Use (80 Hz, 9600)"
-    @Published var gamingTitle = "🎮 Gaming (250 Hz, 115200)"
-    @Published var maxPerformanceTitle = "🐇 Max Performance (1000 Hz, 115200)"
+    @Published var lowPerformanceTitle = String(localized: "🐢 Low Performance Target (30 Hz, 9600)")
+    @Published var casualUseTitle = String(localized: "🖥️ Casual Use (80 Hz, 9600)")
+    @Published var gamingTitle = String(localized: "🎮 Gaming (250 Hz, 115200)")
+    @Published var maxPerformanceTitle = String(localized: "🐇 Max Performance (1000 Hz, 115200)")
     
     init() {
         // Set initial menu titles based on current setting
@@ -1101,17 +1101,17 @@ final class AppState: ObservableObject {
     func updateMenuTitles(for mode: MouseControlMode) {
         switch mode {
         case .relativeHID:
-            relativeHIDTitle = "Relative (HID) ✓"
-            relativeEventsTitle = "Relative (Events)"
-            absoluteTitle = "Absolute"
+            relativeHIDTitle = String(localized: "Relative (HID) ✓")
+            relativeEventsTitle = String(localized: "Relative (Events)")
+            absoluteTitle = String(localized: "Absolute")
         case .relativeEvents:
-            relativeHIDTitle = "Relative (HID)"
-            relativeEventsTitle = "Relative (Events) ✓"
-            absoluteTitle = "Absolute"
+            relativeHIDTitle = String(localized: "Relative (HID)")
+            relativeEventsTitle = String(localized: "Relative (Events) ✓")
+            absoluteTitle = String(localized: "Absolute")
         case .absolute:
-            relativeHIDTitle = "Relative (HID)"
-            relativeEventsTitle = "Relative (Events)"
-            absoluteTitle = "Absolute ✓"
+            relativeHIDTitle = String(localized: "Relative (HID)")
+            relativeEventsTitle = String(localized: "Relative (Events)")
+            absoluteTitle = String(localized: "Absolute ✓")
         }
     }
     
@@ -1126,10 +1126,10 @@ final class AppState: ObservableObject {
         let isMaxPerformance = (currentHz == 1000 && currentBaudrate == .highSpeed)
         
         // Update titles with checkmarks
-        lowPerformanceTitle = isLowPerformance ? "🐢 Low Performance Target (30 Hz, 9600) ✓" : "🐢 Low Performance Target (30 Hz, 9600)"
-        casualUseTitle = isCasualUse ? "🖥️ Casual Use (80 Hz, 9600) ✓" : "🖥️ Casual Use (80 Hz, 9600)"
-        gamingTitle = isGaming ? "🎮 Gaming (250 Hz, 115200) ✓" : "🎮 Gaming (250 Hz, 115200)"
-        maxPerformanceTitle = isMaxPerformance ? "🐇 Max Performance (1000 Hz, 115200) ✓" : "🐇 Max Performance (1000 Hz, 115200)"
+        lowPerformanceTitle = isLowPerformance ? String(localized: "🐢 Low Performance Target (30 Hz, 9600) ✓") : String(localized: "🐢 Low Performance Target (30 Hz, 9600)")
+        casualUseTitle = isCasualUse ? String(localized: "🖥️ Casual Use (80 Hz, 9600) ✓") : String(localized: "🖥️ Casual Use (80 Hz, 9600)")
+        gamingTitle = isGaming ? String(localized: "🎮 Gaming (250 Hz, 115200) ✓") : String(localized: "🎮 Gaming (250 Hz, 115200)")
+        maxPerformanceTitle = isMaxPerformance ? String(localized: "🐇 Max Performance (1000 Hz, 115200) ✓") : String(localized: "🐇 Max Performance (1000 Hz, 115200)")
     }
 }
 
@@ -1200,7 +1200,7 @@ func showUSBDevicesWindow() {
     let usbDevicesView = USBDevicesView()
     let controller = NSHostingController(rootView: usbDevicesView)
     let window = NSWindow(contentViewController: controller)
-    window.title = "USB Devices"
+    window.title = String(localized: "USB Devices")
     window.setContentSize(NSSize(width: 400, height: 600))
     window.makeKeyAndOrderFront(nil)
     NSApp.activate(ignoringOtherApps: true)
@@ -1223,7 +1223,7 @@ func showFirmwareUpdateWindow() {
     let firmwareUpdateView = FirmwareUpdateView()
     let controller = NSHostingController(rootView: firmwareUpdateView)
     let window = NSWindow(contentViewController: controller)
-    window.title = "Firmware Update Tool"
+    window.title = String(localized: "Firmware Update Tool")
     window.identifier = NSUserInterfaceItemIdentifier(rawValue: "firmwareUpdateWindow")
     window.setContentSize(NSSize(width: 700, height: 720))
     window.styleMask = [.titled, .closable]
@@ -1254,7 +1254,7 @@ func showEdidNameWindow() {
     let edidNameView = EdidNameView()
     let controller = NSHostingController(rootView: edidNameView)
     let window = NSWindow(contentViewController: controller)
-    window.title = "EDID Monitor Name Editor"
+    window.title = String(localized: "EDID Monitor Name Editor")
     window.identifier = NSUserInterfaceItemIdentifier(rawValue: "edidNameWindow")
     window.setContentSize(NSSize(width: 450, height: 500))
     window.styleMask = [.titled, .closable, .miniaturizable]

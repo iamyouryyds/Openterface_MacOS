@@ -111,7 +111,7 @@ class OCRManager: OCRManagerProtocol {
                 case .success(let text):
                     self?.copyTextToClipboard(text: text)
                     let lineCount = text.components(separatedBy: .newlines).count
-                    let message = lineCount > 1 ? "Multiline Text Copied (\(lineCount) lines)" : "Text Copied to Clipboard"
+                    let message = lineCount > 1 ? String(localized: "Multiline Text Copied (\(lineCount) lines)") : String(localized: "Text Copied to Clipboard")
                     self?.showTipMessage(message)
                 case .noTextFound:
                     self?.showTipMessage("No Text Found")

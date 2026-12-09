@@ -104,7 +104,7 @@ struct PasteConfirmationView: View {
         switch keyboard.pasteResult {
         case .completed: return "Paste Complete"
         case .cancelled: return "Paste Stopped"
-        case nil: return "Paste Action Required"
+        case nil: return String(localized: "Paste Action Required")
         }
     }
 
@@ -291,7 +291,7 @@ class PasteConfirmationWindowController: NSWindowController {
 
         super.init(window: window)
 
-        window.title = "Paste Confirmation"
+        window.title = String(localized: "Paste Confirmation")
         window.level = .floating
         window.center()
         window.isReleasedWhenClosed = false

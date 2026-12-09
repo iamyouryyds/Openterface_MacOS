@@ -418,9 +418,9 @@ class VideoManager: NSObject, ObservableObject, VideoManagerProtocol {
     /// Shows an alert encouraging the user to enable camera access
     func alertToEncourageAccessInitially(for device: String) {
         let alert = NSAlert()
-        alert.messageText = "\(device) Access Required"
-        alert.informativeText = "⚠️ This application does not have permission to access your \(device.lowercased()).\n\nYou can enable it in \"System Preferences\" -> \"Privacy\" -> \"\(device)\"."
-        alert.addButton(withTitle: "OK")
+        alert.messageText = String(localized: "\(NSLocalizedString(device, comment: "")) Access Required")
+        alert.informativeText = String(localized: "⚠️ This application does not have permission to access your \(NSLocalizedString(device, comment: "").lowercased()).\n\nYou can enable it in \"System Preferences\" -> \"Privacy\" -> \"\(NSLocalizedString(device, comment: ""))\".")
+        alert.addButton(withTitle: String(localized: "OK"))
         alert.alertStyle = .warning
         alert.runModal()
     }

@@ -33,20 +33,20 @@ struct AppInfoOverlayView: View {
                 // Column 1: Video & Control
                 VStack(alignment: .leading, spacing: 8) {
                     // Video Chipset
-                    sectionView(title: "Video Chipset", content: [
-                        ("Type", formatVideoChipsetType(AppStatus.videoChipsetType)),
-                        ("Firmware", AppStatus.videoFirmwareVersion.isEmpty ? "N/A" : AppStatus.videoFirmwareVersion),
-                        ("HDMI Signal", AppStatus.hasHdmiSignal ?? false ? "Yes" : "No")
+                    sectionView(title: String(localized: "Video Chipset"), content: [
+                        (String(localized: "Type"), formatVideoChipsetType(AppStatus.videoChipsetType)),
+                        (String(localized: "Firmware"), AppStatus.videoFirmwareVersion.isEmpty ? "N/A" : AppStatus.videoFirmwareVersion),
+                        (String(localized: "HDMI Signal"), AppStatus.hasHdmiSignal ?? false ? String(localized: "Yes") : String(localized: "No"))
                     ])
                     
                     Divider()
                         .background(Color.white.opacity(0.3))
                     
                     // Control Chipset
-                    sectionView(title: "Control Chipset", content: [
-                        ("Type", formatControlChipsetType(AppStatus.controlChipsetType)),
-                        ("Status", AppStatus.isControlChipsetReady ? "Ready" : "Not Ready"),
-                        ("Version", String(AppStatus.chipVersion)),
+                    sectionView(title: String(localized: "Control Chipset"), content: [
+                        (String(localized: "Type"), formatControlChipsetType(AppStatus.controlChipsetType)),
+                        (String(localized: "Status"), AppStatus.isControlChipsetReady ? String(localized: "Ready") : String(localized: "Not Ready")),
+                        (String(localized: "Version"), String(AppStatus.chipVersion)),
                     ])
                 }
                 .frame(minWidth: 200, alignment: .topLeading)
@@ -58,11 +58,11 @@ struct AppInfoOverlayView: View {
                 // Column 2: Display & Resolution
                 VStack(alignment: .leading, spacing: 8) {
                     // Video Resolution
-                    sectionView(title: "Resolution", content: [
-                        ("Size", "\(AppStatus.hidReadResolusion.width) x \(AppStatus.hidReadResolusion.height)"),
+                    sectionView(title: String(localized: "Resolution"), content: [
+                        (String(localized: "Size"), "\(AppStatus.hidReadResolusion.width) x \(AppStatus.hidReadResolusion.height)"),
                         ("FPS", String(format: "%.1f", AppStatus.hidReadFps)),
-                        ("Pixel Clock", "\(AppStatus.hidReadPixelClock) MHz"),
-                        ("Display", AppStatus.videoDimensions.width > 0 && AppStatus.videoDimensions.height > 0
+                        (String(localized: "Pixel Clock"), "\(AppStatus.hidReadPixelClock) MHz"),
+                        (String(localized: "Display"), AppStatus.videoDimensions.width > 0 && AppStatus.videoDimensions.height > 0
                             ? "\(Int(AppStatus.videoDimensions.width)) x \(Int(AppStatus.videoDimensions.height))"
                             : "N/A")
                     ])
@@ -71,7 +71,7 @@ struct AppInfoOverlayView: View {
                         .background(Color.white.opacity(0.3))
                     
                     // Video Timing
-                    sectionView(title: "Timing", content: [
+                    sectionView(title: String(localized: "Timing"), content: [
                         ("H Total", "\(AppStatus.hidInputHTotal) (HST: \(AppStatus.hidInputHst))"),
                         ("V Total", "\(AppStatus.hidInputVTotal) (VST: \(AppStatus.hidInputVst))"),
                         ("Hsync", String(AppStatus.hidInputHsyncWidth)),
@@ -82,12 +82,12 @@ struct AppInfoOverlayView: View {
                         .background(Color.white.opacity(0.3))
                     
                     // Video Rect
-                    sectionView(title: "Active Video Rect", content: [
+                    sectionView(title: String(localized: "Active Video Rect"), content: [
                         ("X", String(format: "%.0f", AppStatus.activeVideoRect.origin.x)),
                         ("Y", String(format: "%.0f", AppStatus.activeVideoRect.origin.y)),
                         ("W", String(format: "%.0f", AppStatus.activeVideoRect.width)),
                         ("H", String(format: "%.0f", AppStatus.activeVideoRect.height)),
-                        ("Ratio", getActiveAspectRatio())
+                        (String(localized: "Ratio"), getActiveAspectRatio())
                     ])
                 }
                 .frame(minWidth: 200, alignment: .topLeading)
@@ -99,10 +99,10 @@ struct AppInfoOverlayView: View {
                 // Column 3: Connection & Switch
                 VStack(alignment: .leading, spacing: 8) {
                     // Connection Status
-                    sectionView(title: "Connection", content: [
-                        ("Target", AppStatus.isTargetConnected ? "✓" : "✗"),
-                        ("Keyboard", AppStatus.isKeyboardConnected ?? false ? "✓" : "✗"),
-                        ("Mouse", AppStatus.isMouseConnected ?? false ? "✓" : "✗"),
+                    sectionView(title: String(localized: "Connection"), content: [
+                        (String(localized: "Target"), AppStatus.isTargetConnected ? "✓" : "✗"),
+                        (String(localized: "Keyboard"), AppStatus.isKeyboardConnected ?? false ? "✓" : "✗"),
+                        (String(localized: "Mouse"), AppStatus.isMouseConnected ?? false ? "✓" : "✗"),
                         ("HDMI", AppStatus.isHDMIConnected ? "✓" : "✗")
                     ])
                     
@@ -110,17 +110,17 @@ struct AppInfoOverlayView: View {
                         .background(Color.white.opacity(0.3))
                     
                     // Switch Status
-                    sectionView(title: "Switch", content: [
-                        ("Hardware", AppStatus.isHardwareSwitchOn ? "Target" : "Host"),
-                        ("Software", AppStatus.isSoftwareSwitchOn ? "Target" : "Host"),
-                        ("USB", AppStatus.isUSBSwitchConnectToTarget ? "Target" : "Host")
+                    sectionView(title: String(localized: "Switch"), content: [
+                        (String(localized: "Hardware"), AppStatus.isHardwareSwitchOn ? "Target" : "Host"),
+                        (String(localized: "Software"), AppStatus.isSoftwareSwitchOn ? "Target" : "Host"),
+                        ("USB", AppStatus.isUSBSwitchConnectToTarget ? String(localized: "Target") : String(localized: "Host"))
                     ])
                     
                     Divider()
                         .background(Color.white.opacity(0.3))
                     
                     // Window & View
-                    sectionView(title: "Window", content: [
+                    sectionView(title: String(localized: "Window"), content: [
                         ("X", String(format: "%.0f", AppStatus.currentWindow.origin.x)),
                         ("Y", String(format: "%.0f", AppStatus.currentWindow.origin.y)),
                         ("W", String(format: "%.0f", AppStatus.currentWindow.width)),
@@ -131,12 +131,12 @@ struct AppInfoOverlayView: View {
                         .background(Color.white.opacity(0.3))
                     
                     // View Rect
-                    sectionView(title: "View", content: [
+                    sectionView(title: String(localized: "View"), content: [
                         ("X", String(format: "%.0f", AppStatus.currentView.origin.x)),
                         ("Y", String(format: "%.0f", AppStatus.currentView.origin.y)),
                         ("W", String(format: "%.0f", AppStatus.currentView.width)),
                         ("H", String(format: "%.0f", AppStatus.currentView.height)),
-                        ("Ratio", getMatchedAspectRatio())
+                        (String(localized: "Ratio"), getMatchedAspectRatio())
                     ])
                 }
                 .frame(minWidth: 200, alignment: .topLeading)
@@ -148,22 +148,22 @@ struct AppInfoOverlayView: View {
                 // Column 4: Lock States & Misc
                 VStack(alignment: .leading, spacing: 8) {
                     // Lock States
-                    sectionView(title: "Locks", content: [
-                        ("Num", AppStatus.isNumLockOn ? "On" : "Off"),
-                        ("Caps", AppStatus.isCapLockOn ? "On" : "Off"),
-                        ("H Caps", AppStatus.isHostCapLockOn ? "On" : "Off"),
-                        ("Scroll", AppStatus.isScrollOn ? "On" : "Off")
+                    sectionView(title: String(localized: "Locks"), content: [
+                        ("Num", AppStatus.isNumLockOn ? String(localized: "On") : String(localized: "Off")),
+                        ("Caps", AppStatus.isCapLockOn ? String(localized: "On") : String(localized: "Off")),
+                        (String(localized: "H Caps"), AppStatus.isHostCapLockOn ? String(localized: "On") : String(localized: "Off")),
+                        ("Scroll", AppStatus.isScrollOn ? String(localized: "On") : String(localized: "Off"))
                     ])
                     
                     Divider()
                         .background(Color.white.opacity(0.3))
                     
                     // Misc
-                    sectionView(title: "Misc", content: [
-                        ("Audio", AppStatus.isAudioEnabled ? "On" : "Off"),
-                        ("Serial", AppStatus.serialPortName),
-                        ("Baud", String(AppStatus.serialPortBaudRate)),
-                        ("Log Mode", AppStatus.isLogMode ? "On" : "Off")
+                    sectionView(title: String(localized: "Misc"), content: [
+                        (String(localized: "Audio"), AppStatus.isAudioEnabled ? String(localized: "On") : String(localized: "Off")),
+                        (String(localized: "Serial"), AppStatus.serialPortName),
+                        (String(localized: "Baud"), String(AppStatus.serialPortBaudRate)),
+                        (String(localized: "Log Mode"), AppStatus.isLogMode ? String(localized: "On") : String(localized: "Off"))
                     ])
                     
                     Divider()
@@ -171,11 +171,11 @@ struct AppInfoOverlayView: View {
                     
                     // UI States
                     sectionView(title: "UI", content: [
-                        ("Mouse In", AppStatus.isMouseInView ? "Yes" : "No"),
-                        ("Focus", AppStatus.isFouceWindow ? "Yes" : "No"),
-                        ("Edge", AppStatus.isMouseEdge ? "Yes" : "No"),
-                        ("Cursor", AppStatus.isCursorHidden ? "Hidden" : "Visible"),
-                        ("OCR", AppStatus.isAreaOCRing ? "Running" : "Idle")
+                        (String(localized: "Mouse In"), AppStatus.isMouseInView ? String(localized: "Yes") : String(localized: "No")),
+                        (String(localized: "Focus"), AppStatus.isFouceWindow ? String(localized: "Yes") : String(localized: "No")),
+                        (String(localized: "Edge"), AppStatus.isMouseEdge ? String(localized: "Yes") : String(localized: "No")),
+                        (String(localized: "Cursor"), AppStatus.isCursorHidden ? String(localized: "Hidden") : String(localized: "Visible")),
+                        ("OCR", AppStatus.isAreaOCRing ? "Running" : String(localized: "Idle"))
                     ])
                 }
                 .frame(minWidth: 200, alignment: .topLeading)

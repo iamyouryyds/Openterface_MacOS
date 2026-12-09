@@ -57,7 +57,7 @@ struct SettingsScreen: View {
                             Image(systemName: tab.icon)
                                 .frame(width: 16)
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(tab.rawValue)
+                                Text(LocalizedStringKey(tab.rawValue))
                                     .font(.system(size: 11))
                                     .multilineTextAlignment(.leading)
                             }
@@ -252,7 +252,7 @@ struct AISettingsView: View {
                                 .foregroundColor(.orange)
                         }
 
-                        Text("Loaded files: \(loadedFiles.isEmpty ? "none" : loadedFiles.joined(separator: ", "))")
+                        Text("Loaded files: \(loadedFiles.isEmpty ? String(localized: "none") : loadedFiles.joined(separator: ", "))")
                             .font(.caption2)
                             .foregroundColor(loadedFiles.isEmpty ? .orange : .secondary)
                     }
@@ -449,10 +449,10 @@ struct AISettingsView: View {
 
         if let content = userSettings.runtimeAIAgentMarkdownContent(for: target, fileName: fileName) {
             selectedAgentDocsText = content
-            selectedAgentDocsStatusMessage = "Loaded \(fileName) for \(target.displayName)."
+            selectedAgentDocsStatusMessage = String(localized: "Loaded \(fileName) for \(target.displayName).")
         } else {
             selectedAgentDocsText = ""
-            selectedAgentDocsStatusMessage = "No existing file content found for \(fileName) on \(target.displayName)."
+            selectedAgentDocsStatusMessage = String(localized: "No existing file content found for \(fileName) on \(target.displayName).")
         }
     }
 
@@ -466,9 +466,9 @@ struct AISettingsView: View {
             content: selectedAgentDocsText
         ) {
             selectedAgentDocsPath = savedPath
-            selectedAgentDocsStatusMessage = "Saved \(fileName) for \(target.displayName)."
+            selectedAgentDocsStatusMessage = String(localized: "Saved \(fileName) for \(target.displayName).")
         } else {
-            selectedAgentDocsStatusMessage = "Failed to save \(fileName) for \(target.displayName)."
+            selectedAgentDocsStatusMessage = String(localized: "Failed to save \(fileName) for \(target.displayName).")
         }
     }
 
@@ -494,7 +494,7 @@ struct AISettingsView: View {
             Logger.shared.log(content: "AI Test Connection aborted: invalid base URL -> \(baseURLString)")
             await MainActor.run {
                 testConnectionSucceeded = false
-                testConnectionMessage = "Invalid base URL"
+                testConnectionMessage = String(localized: "Invalid base URL")
             }
             return
         }
@@ -525,7 +525,7 @@ struct AISettingsView: View {
                 Logger.shared.log(content: "AI Test Connection response error: non-HTTP response")
                 await MainActor.run {
                     testConnectionSucceeded = false
-                    testConnectionMessage = "Invalid response"
+                    testConnectionMessage = String(localized: "Invalid response")
                 }
                 return
             }
@@ -535,7 +535,7 @@ struct AISettingsView: View {
             if (200...299).contains(modelsHTTP.statusCode) {
                 await MainActor.run {
                     testConnectionSucceeded = true
-                    testConnectionMessage = "Connection successful"
+                    testConnectionMessage = String(localized: "Connection successful")
                 }
                 return
             }
@@ -568,7 +568,7 @@ struct AISettingsView: View {
                 guard let probeHTTP = probeResponse as? HTTPURLResponse else {
                     await MainActor.run {
                         testConnectionSucceeded = false
-                        testConnectionMessage = "Fallback probe invalid response"
+                        testConnectionMessage = String(localized: "Fallback probe invalid response")
                     }
                     return
                 }
@@ -578,7 +578,7 @@ struct AISettingsView: View {
                 if (200...299).contains(probeHTTP.statusCode) {
                     await MainActor.run {
                         testConnectionSucceeded = true
-                        testConnectionMessage = "Connection successful (via chat endpoint)"
+                        testConnectionMessage = String(localized: "Connection successful (via chat endpoint)")
                     }
                     return
                 }
@@ -589,20 +589,20 @@ struct AISettingsView: View {
 
                 await MainActor.run {
                     testConnectionSucceeded = false
-                    testConnectionMessage = "Failed (\(probeHTTP.statusCode)). Check base URL path."
+                    testConnectionMessage = String(localized: "Failed (\(probeHTTP.statusCode)). Check base URL path.")
                 }
                 return
             }
 
             await MainActor.run {
                 testConnectionSucceeded = false
-                testConnectionMessage = "Connection failed (\(modelsHTTP.statusCode))"
+                testConnectionMessage = String(localized: "Connection failed (\(modelsHTTP.statusCode))")
             }
         } catch {
             Logger.shared.log(content: "AI Test Connection failed with error: \(error.localizedDescription)")
             await MainActor.run {
                 testConnectionSucceeded = false
-                testConnectionMessage = "Connection failed: \(error.localizedDescription)"
+                testConnectionMessage = String(localized: "Connection failed: \(error.localizedDescription)")
             }
         }
     }
@@ -613,7 +613,7 @@ class SettingsScreenWC<RootView : View>: NSWindowController, NSWindowDelegate {
         let hostingController = NSHostingController(rootView: rootView)
         let window = NSWindow(contentViewController: hostingController)
         window.identifier = NSUserInterfaceItemIdentifier("settingsWindow")
-        window.title = "Openterface Settings"
+        window.title = String(localized: "Openterface Settings")
         window.makeKey()
         window.orderFrontRegardless()
         window.setContentSize(NSSize(width: 900, height: 700))

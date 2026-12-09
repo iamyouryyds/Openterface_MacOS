@@ -22,15 +22,15 @@ struct MouseHIDSettingsView: View {
         var description: String {
             switch self {
             case .lowPerformance:
-                return "For Raspberry Pi and low-performance targets (30 Hz, 9600 baud)"
+                return String(localized: "For Raspberry Pi and low-performance targets (30 Hz, 9600 baud)")
             case .casual:
-                return "Balanced settings for everyday use (80 Hz, 9600 baud)"
+                return String(localized: "Balanced settings for everyday use (80 Hz, 9600 baud)")
             case .gaming:
-                return "Optimized for gaming and fast interactions (250 Hz, 115200 baud)"
+                return String(localized: "Optimized for gaming and fast interactions (250 Hz, 115200 baud)")
             case .maxPerformance:
-                return "Maximum responsiveness for professional use (1000 Hz, 115200 baud)"
+                return String(localized: "Maximum responsiveness for professional use (1000 Hz, 115200 baud)")
             case .custom:
-                return "Manually configured settings"
+                return String(localized: "Manually configured settings")
             }
         }
 
@@ -78,11 +78,11 @@ struct MouseHIDSettingsView: View {
     private var mouseControlDescription: String {
         switch userSettings.MouseControl {
         case .absolute:
-            return "Absolute mode: Mouse cursor position directly matches target screen position"
+            return String(localized: "Absolute mode: Mouse cursor position directly matches target screen position")
         case .relativeHID:
-            return "Relative (HID) mode: Precise mouse control via HID interface - requires accessibility permissions"
+            return String(localized: "Relative (HID) mode: Precise mouse control via HID interface - requires accessibility permissions")
         case .relativeEvents:
-            return "Relative (Events) mode: Mouse control via window events - no extra permissions required"
+            return String(localized: "Relative (Events) mode: Mouse control via window events - no extra permissions required")
         }
     }
 
@@ -109,7 +109,7 @@ struct MouseHIDSettingsView: View {
                                         .font(.system(size: 24))
                                         .foregroundColor(selectedPreset == preset ? .white : .blue)
 
-                                    Text(preset.rawValue)
+                                    Text(LocalizedStringKey(preset.rawValue))
                                         .font(.caption)
                                         .fontWeight(.semibold)
                                         .foregroundColor(selectedPreset == preset ? .white : .primary)

@@ -253,11 +253,11 @@ struct ChatBubbleView: View {
     private var roleTitle: String {
         switch message.role {
         case .system:
-            return "System"
+            return String(localized: "System")
         case .user:
-            return "You"
+            return String(localized: "You")
         case .assistant:
-            return "Assistant"
+            return String(localized: "Assistant")
         }
     }
 

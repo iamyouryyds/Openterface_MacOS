@@ -202,38 +202,38 @@ struct ChatPlanCardView: View {
     private func statusTitle(_ status: ChatPlanStatus) -> String {
         switch status {
         case .draft:
-            return "Draft"
+            return String(localized: "Draft")
         case .awaitingApproval:
-            return "Awaiting Approval"
+            return String(localized: "Awaiting Approval")
         case .awaitingOSConfirmation:
-            return "Confirming OS"
+            return String(localized: "Confirming OS")
         case .approved:
-            return "Approved"
+            return String(localized: "Approved")
         case .running:
-            return "Running"
+            return String(localized: "Running")
         case .completed:
-            return "Completed"
+            return String(localized: "Completed")
         case .failed:
-            return "Failed"
+            return String(localized: "Failed")
         case .cancelled:
-            return "Cancelled"
+            return String(localized: "Cancelled")
         }
     }
 
     private func statusTitle(_ status: ChatTaskStatus) -> String {
         switch status {
         case .pending:
-            return "Pending"
+            return String(localized: "Pending")
         case .approved:
-            return "Approved"
+            return String(localized: "Approved")
         case .running:
-            return "Running"
+            return String(localized: "Running")
         case .completed:
-            return "Completed"
+            return String(localized: "Completed")
         case .failed:
-            return "Failed"
+            return String(localized: "Failed")
         case .skipped:
-            return "Skipped"
+            return String(localized: "Skipped")
         }
     }
 

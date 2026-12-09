@@ -158,14 +158,14 @@ class PlayerView: NSView, NSWindowDelegate {
         @objc func handleUnsupportedFrameRate(_ notification: Notification) {
         guard let fps = notification.userInfo?["fps"] as? Float,
               let maxFps = notification.userInfo?["maxFps"] as? Float else { return }
-        let message = "⚠️ Input \(Int(fps))Hz exceeds hardware max (\(Int(maxFps))Hz). Set target display to ≤\(Int(maxFps))Hz for a clear image."
+        let message = String(localized: "⚠️ Input \(Int(fps))Hz exceeds hardware max (\(Int(maxFps))Hz). Set target display to ≤\(Int(maxFps))Hz for a clear image.")
         logger.log(content: message)
 
         // Show prominent modal alert dialog
         DispatchQueue.main.async {
             let alert = NSAlert()
             alert.alertStyle = .warning
-            alert.messageText = "⚠️ Target Frame Rate Too High"
+            alert.messageText = String(localized: "⚠️ Target Frame Rate Too High")
             alert.informativeText = """
             Target device is outputting: \(String(format: "%.0f", fps))Hz
 
@@ -185,20 +185,20 @@ class PlayerView: NSView, NSWindowDelegate {
             is due to compatibility between the device's video compression and
             macOS's AVFoundation framework.
             """
-            alert.addButton(withTitle: "OK")
+            alert.addButton(withTitle: String(localized: "OK"))
             alert.runModal()
         }
     }
 
     @objc func promptUserHowToExitRelativeMode(_ notification: Notification) {
-        let tips = "Long press or multiple clikc「ESC」to exit relative mode"
+        let tips = String(localized: "Long press or multiple clikc「ESC」to exit relative mode")
         DispatchQueue.main.async {
             self.tipLayerManager.showTip(text: tips, yOffset: 1.5, window: NSApp.mainWindow)
         }
     }
     
     @objc func handleHIDMouseEscaped(_ notification: Notification) {
-        let tips = "Mouse capture released. Click on the video to re-capture."
+        let tips = String(localized: "Mouse capture released. Click on the video to re-capture.")
         DispatchQueue.main.async {
             self.tipLayerManager.showTip(text: tips, yOffset: 1.5, window: NSApp.mainWindow)
         }
@@ -278,7 +278,7 @@ class PlayerView: NSView, NSWindowDelegate {
                 if let shortcut = KeyboardShortcuts.getShortcut(for: .exitFullScreenMode) {
                     description = "\(shortcut)"
                 }
-                let tips = "「\(description)」exit to full screen"
+                let tips = String(localized: "「\(description)」exit to full screen")
                 tipLayerManager.showTip(
                     text: tips,
                     yOffset: 6.0,

@@ -221,20 +221,20 @@ struct ToolbarContentView: ToolbarContent {
                 height: resolutionHeight,
                 fps: fps,
                 helpText: connectionMode == .kvm
-                    ? "Input Resolution: \(resolutionWidth)x\(resolutionHeight)\n" +
+                    ? String(localized: "Input Resolution: \(resolutionWidth)x\(resolutionHeight)\n") +
                         "Capture Resolution: \(Int(AppStatus.videoDimensions.width))x\(Int(AppStatus.videoDimensions.height))\n" +
-                        "Refresh Rate: \(fps) Hz\n" +
-                        "Pixel Clock: \(pixelClock) MHz\n" +
+                        String(localized: "Refresh Rate: \(fps) Hz\n") +
+                        String(localized: "Pixel Clock: \(pixelClock) MHz\n") +
                         "HTotal: \(AppStatus.hidInputHTotal)\n" +
                         "VTotal: \(AppStatus.hidInputVTotal)\n" +
                         "Hst: \(AppStatus.hidInputHst)\n" +
                         "Vst: \(AppStatus.hidInputVst)\n" +
-                        "Hsync Width: \(AppStatus.hidInputHsyncWidth)\n" +
-                        "Vsync Width: \(AppStatus.hidInputVsyncWidth)"
-                    : "Remote Resolution: \(resolutionWidth)x\(resolutionHeight)\n" +
-                        "Remote Refresh Rate: \(fps) Hz\n" +
-                        "Compression: \(AppStatus.remoteCompressionLabel.isEmpty ? "Unknown" : AppStatus.remoteCompressionLabel)\n" +
-                        String(format: "Remote Bandwidth: %.2f MB/s", AppStatus.remoteBandwidthMBps)
+                        String(localized: "Hsync Width: \(AppStatus.hidInputHsyncWidth)\n") +
+                        String(localized: "Vsync Width: \(AppStatus.hidInputVsyncWidth)")
+                    : String(localized: "Remote Resolution: \(resolutionWidth)x\(resolutionHeight)\n") +
+                        String(localized: "Remote Refresh Rate: \(fps) Hz\n") +
+                        String(localized: "Compression: \(AppStatus.remoteCompressionLabel.isEmpty ? String(localized: "Unknown") : AppStatus.remoteCompressionLabel)\n") +
+                        String(format: String(localized: "Remote Bandwidth: %.2f MB/s"), AppStatus.remoteBandwidthMBps)
             )
         }
 
@@ -277,12 +277,12 @@ struct ToolbarContentView: ToolbarContent {
                     """
                     : """
                     KeyBoard: \(
-                        isKeyboardConnected == true ? "Connected" :
-                        isKeyboardConnected == false ? "Not found" : "Unknown"
+                        isKeyboardConnected == true ? String(localized: "Connected") :
+                        isKeyboardConnected == false ? String(localized: "Not found") : "Unknown"
                     )
                     Mouse: \(
-                        isMouseConnected == true ? "Connected" :
-                        isMouseConnected == false ? "Not found" : "Unknown"
+                        isMouseConnected == true ? String(localized: "Connected") :
+                        isMouseConnected == false ? String(localized: "Not found") : "Unknown"
                     )
 
                     Click to view USB device details

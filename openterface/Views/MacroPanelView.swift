@@ -103,7 +103,7 @@ struct MacroPanelView: View {
                         .font(.subheadline)
                         .foregroundColor(.secondary)
                     if filterByOS, let os = currentMacroTargetSystem {
-                        Text("No \(showVerifiedMacros ? "verified" : "unverified") macros for \(os.displayName). Tap the filter icon to show all OS macros.")
+                        Text("No \(showVerifiedMacros ? String(localized: "verified") : String(localized: "unverified")) macros for \(os.displayName). Tap the filter icon to show all OS macros.")
                             .font(.caption)
                             .foregroundColor(.secondary.opacity(0.8))
                             .multilineTextAlignment(.center)
@@ -174,7 +174,7 @@ struct MacroGridButton: View {
     }
 
     private var verificationLabel: String {
-        macro.isVerified ? "Verified" : "Unverified"
+        macro.isVerified ? "Verified" : String(localized: "Unverified")
     }
 
     private var verificationColor: Color {
@@ -234,11 +234,11 @@ private enum MacroShortcutTab: String, CaseIterable, Identifiable {
     var displayName: String {
         switch self {
         case .functionKeys:
-            return "Function Keys"
+            return String(localized: "Function Keys")
         case .compositeKeys:
-            return "Composite Keys"
+            return String(localized: "Composite Keys")
         case .macros:
-            return "Macro"
+            return String(localized: "Macro")
         }
     }
 }
@@ -433,7 +433,7 @@ struct MacroEditorSheet: View {
     private var currentShortcutEmptyLabel: String? {
         switch selectedShortcutTab {
         case .macros:
-            return "No other macros"
+            return String(localized: "No other macros")
         default:
             return nil
         }
@@ -671,7 +671,7 @@ struct MacroEditorSheet: View {
     private func generateMacroFromCurrentFields() {
         let prompt = magicPrompt.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !prompt.isEmpty else {
-            aiErrorMessage = "Enter a name or description first."
+            aiErrorMessage = String(localized: "Enter a name or description first.")
             return
         }
 

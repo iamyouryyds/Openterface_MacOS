@@ -130,7 +130,7 @@ struct USBDevicesView: View {
     
     // Copy entire USB tree information to clipboard
     private func copyUSBTreeInfo() {
-        var treeInfo = "USB Device Tree Information\n"
+        var treeInfo = String(localized: "USB Device Tree Information\n")
         treeInfo += String(repeating: "=", count: 50) + "\n\n"
         
         let treeNodes = createUSBDevicesTree()
@@ -148,7 +148,7 @@ struct USBDevicesView: View {
         var info = ""
         
         // Special handling for Video Device and Keyboard Mouse Device - format as plain text
-        if (node.title == "Video Device" || node.title == "Keyboard Mouse Device") && level == 0 {
+        if (node.title == String(localized: "Video Device") || node.title == String(localized: "Keyboard Mouse Device")) && level == 0 {
             info += "\(node.title)\n"
             info += String(repeating: "-", count: node.title.count) + "\n"
             
@@ -481,7 +481,7 @@ struct USBDevicesView: View {
         let topologyNodes = createUSBTopologyTree()
         if !topologyNodes.isEmpty {
             let topologyRoot = TreeNode(
-                title: "USB Device Topology",
+                title: String(localized: "USB Device Topology"),
                 children: topologyNodes,
                 nodeType: .root
             )
@@ -491,24 +491,24 @@ struct USBDevicesView: View {
         // Default Video Device section
         if let defaultDevice = AppStatus.videoChipDevice {
             let defaultVideoChildren = [
-                TreeNode(title: "Product Name", value: defaultDevice.productName),
-                TreeNode(title: "Manufacturer", value: defaultDevice.manufacturer),
-                TreeNode(title: "Vendor ID", value: hexString(from: defaultDevice.vendorID)),
-                TreeNode(title: "Product ID", value: hexString(from: defaultDevice.productID)),
-                TreeNode(title: "Location ID", value: defaultDevice.locationID),
-                TreeNode(title: "Speed", value: defaultDevice.speed),
-                TreeNode(title: "Is Match Video", value: String(AppStatus.isMatchVideoDevice))
+                TreeNode(title: String(localized: "Product Name"), value: defaultDevice.productName),
+                TreeNode(title: String(localized: "Manufacturer"), value: defaultDevice.manufacturer),
+                TreeNode(title: String(localized: "Vendor ID"), value: hexString(from: defaultDevice.vendorID)),
+                TreeNode(title: String(localized: "Product ID"), value: hexString(from: defaultDevice.productID)),
+                TreeNode(title: String(localized: "Location ID"), value: defaultDevice.locationID),
+                TreeNode(title: String(localized: "Speed"), value: defaultDevice.speed),
+                TreeNode(title: String(localized: "Is Match Video"), value: String(AppStatus.isMatchVideoDevice))
             ]
             let defaultVideoNode = TreeNode(
-                title: "Video Device",
+                title: String(localized: "Video Device"),
                 children: defaultVideoChildren,
                 nodeType: .root
             )
             treeNodes.append(defaultVideoNode)
         } else {
             let noDeviceNode = TreeNode(
-                title: "Default Video Device",
-                value: "No device found",
+                title: String(localized: "Default Video Device"),
+                value: String(localized: "No device found"),
                 nodeType: .root
             )
             treeNodes.append(noDeviceNode)
@@ -517,17 +517,17 @@ struct USBDevicesView: View {
         // Keyboard Mouse Device section (Serial Device)
         if let serialDevice = AppStatus.controlChipDevice {
             let serialDeviceChildren = [
-                TreeNode(title: "Product Name", value: serialDevice.productName),
-                TreeNode(title: "Manufacturer", value: serialDevice.manufacturer),
-                TreeNode(title: "Vendor ID", value: hexString(from: serialDevice.vendorID)),
-                TreeNode(title: "Product ID", value: hexString(from: serialDevice.productID)),
-                TreeNode(title: "Location ID", value: serialDevice.locationID),
-                TreeNode(title: "Speed", value: serialDevice.speed),
-                TreeNode(title: "Serial Port Name", value: AppStatus.serialPortName),
-                TreeNode(title: "Baud Rate", value: String(AppStatus.serialPortBaudRate))
+                TreeNode(title: String(localized: "Product Name"), value: serialDevice.productName),
+                TreeNode(title: String(localized: "Manufacturer"), value: serialDevice.manufacturer),
+                TreeNode(title: String(localized: "Vendor ID"), value: hexString(from: serialDevice.vendorID)),
+                TreeNode(title: String(localized: "Product ID"), value: hexString(from: serialDevice.productID)),
+                TreeNode(title: String(localized: "Location ID"), value: serialDevice.locationID),
+                TreeNode(title: String(localized: "Speed"), value: serialDevice.speed),
+                TreeNode(title: String(localized: "Serial Port Name"), value: AppStatus.serialPortName),
+                TreeNode(title: String(localized: "Baud Rate"), value: String(AppStatus.serialPortBaudRate))
             ]
             let keyboardMouseNode = TreeNode(
-                title: "Keyboard Mouse Device",
+                title: String(localized: "Keyboard Mouse Device"),
                 children: serialDeviceChildren,
                 device: serialDevice,
                 nodeType: .root
@@ -535,8 +535,8 @@ struct USBDevicesView: View {
             treeNodes.append(keyboardMouseNode)
         } else {
             let noSerialNode = TreeNode(
-                title: "Keyboard Mouse Device",
-                value: "No serial device found",
+                title: String(localized: "Keyboard Mouse Device"),
+                value: String(localized: "No serial device found"),
                 nodeType: .root
             )
             treeNodes.append(noSerialNode)
@@ -745,18 +745,18 @@ struct DeviceDetailsView: View {
             // Device information
             if let device = node.device {
                 VStack(alignment: .leading, spacing: 8) {
-                    SelectableDetailRow(label: "Product Name", value: device.productName)
-                    SelectableDetailRow(label: "Manufacturer", value: device.manufacturer)
-                    SelectableDetailRow(label: "Vendor ID", value: hexString(device.vendorID))
-                    SelectableDetailRow(label: "Product ID", value: hexString(device.productID))
-                    SelectableDetailRow(label: "Location ID", value: device.locationID)
-                    SelectableDetailRow(label: "Speed", value: device.speed)
+                    SelectableDetailRow(label: String(localized: "Product Name"), value: device.productName)
+                    SelectableDetailRow(label: String(localized: "Manufacturer"), value: device.manufacturer)
+                    SelectableDetailRow(label: String(localized: "Vendor ID"), value: hexString(device.vendorID))
+                    SelectableDetailRow(label: String(localized: "Product ID"), value: hexString(device.productID))
+                    SelectableDetailRow(label: String(localized: "Location ID"), value: device.locationID)
+                    SelectableDetailRow(label: String(localized: "Speed"), value: device.speed)
                 }
             } else if node.nodeType == .root || node.nodeType == .hub {
                 VStack(alignment: .leading, spacing: 8) {
-                    SelectableDetailRow(label: "Node Type", value: node.nodeType == .root ? "Root Hub" : "Hub Container")
+                    SelectableDetailRow(label: String(localized: "Node Type"), value: node.nodeType == .root ? String(localized: "Root Hub") : String(localized: "Hub Container"))
                     if let children = node.children {
-                        SelectableDetailRow(label: "Child Devices", value: "\(children.count)")
+                        SelectableDetailRow(label: String(localized: "Child Devices"), value: "\(children.count)")
                     }
                 }
             } else {

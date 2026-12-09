@@ -50,11 +50,11 @@ struct KeyMacrosSettingsView: View {
                         .foregroundColor(.secondary)
 
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 2), spacing: 8) {
-                        MacroTemplateButton(name: "Windows Login", description: "Ctrl+Alt+Del → Enter") {
+                        MacroTemplateButton(name: String(localized: "Windows Login"), description: "Ctrl+Alt+Del → Enter") {
                             KeyboardManager.shared.sendSpecialKeyToKeyboard(code: .CtrlAltDel)
                         }
 
-                        MacroTemplateButton(name: "Switch Apps", description: "Alt+Tab sequence") {
+                        MacroTemplateButton(name: String(localized: "Switch Apps"), description: String(localized: "Alt+Tab sequence")) {
                             let kbm = KeyboardMapper()
                             if let tabKey = kbm.fromSpecialKeyToKeyCode(code: .tab) {
                                 kbm.pressKey(keys: [tabKey], modifiers: [.option])
@@ -63,11 +63,11 @@ struct KeyMacrosSettingsView: View {
                             }
                         }
 
-                        MacroTemplateButton(name: "Copy & Paste", description: "Ctrl+C → Ctrl+V") {
+                        MacroTemplateButton(name: String(localized: "Copy & Paste"), description: "Ctrl+C → Ctrl+V") {
                             KeyboardManager.shared.sendTextToKeyboard(text: "")
                         }
 
-                        MacroTemplateButton(name: "Save Document", description: "Ctrl+S sequence") {
+                        MacroTemplateButton(name: String(localized: "Save Document"), description: String(localized: "Ctrl+S sequence")) {
                             let kbm = KeyboardMapper()
                             let sChar: UInt16 = 115
                             let sKey = kbm.fromCharToKeyCode(char: sChar)
@@ -242,7 +242,7 @@ struct EnhancedMacroCreatorDialog: View {
     @State private var recordedKeys: [EnhancedKeyboardInput] = []
     @State private var isRecording = false
     @State private var keyEventMonitor: Any?
-    @State private var currentRecordingText = "Press keys to record..."
+    @State private var currentRecordingText = String(localized: "Press keys to record...")
     @State private var lastModifierFlags: NSEvent.ModifierFlags = []
     @State private var modifierKeyPressed = false
     @Environment(\.presentationMode) var presentationMode
@@ -316,7 +316,7 @@ struct EnhancedMacroCreatorDialog: View {
 
     private func startRecording() {
         isRecording = true
-        currentRecordingText = "Recording... Press ESC to stop"
+        currentRecordingText = String(localized: "Recording... Press ESC to stop")
         lastModifierFlags = []
         modifierKeyPressed = false
 
@@ -330,7 +330,7 @@ struct EnhancedMacroCreatorDialog: View {
     private func stopRecording() {
         if let monitor = keyEventMonitor { NSEvent.removeMonitor(monitor); keyEventMonitor = nil }
         isRecording = false
-        currentRecordingText = "Press keys to record..."
+        currentRecordingText = String(localized: "Press keys to record...")
         lastModifierFlags = []
         modifierKeyPressed = false
     }
@@ -344,14 +344,14 @@ struct EnhancedMacroCreatorDialog: View {
             let char = characters.first!
             if let specialKey = keyCodeToSpecialKey(event.keyCode) {
                 let input = EnhancedKeyboardInput(key: .specialKey(specialKey), modifiers: modifiers)
-                recordedKeys.append(input); currentRecordingText = "Recorded: \(getKeyDescription(input))"
+                recordedKeys.append(input); currentRecordingText = String(localized: "Recorded: \(getKeyDescription(input))")
             } else if char.isPrintable || char == " " || char == "\t" || char == "\n" {
                 let input = EnhancedKeyboardInput(key: .character(char), modifiers: modifiers)
-                recordedKeys.append(input); currentRecordingText = "Recorded: \(getKeyDescription(input))"
+                recordedKeys.append(input); currentRecordingText = String(localized: "Recorded: \(getKeyDescription(input))")
             } else {
                 if let kbSpecialKey = keyCodeToKeyboardMapperSpecialKey(event.keyCode) {
                     let input = EnhancedKeyboardInput(key: .keyboardMapperSpecialKey(kbSpecialKey), modifiers: modifiers)
-                    recordedKeys.append(input); currentRecordingText = "Recorded: \(getKeyDescription(input))"
+                    recordedKeys.append(input); currentRecordingText = String(localized: "Recorded: \(getKeyDescription(input))")
                 }
             }
         }
@@ -422,16 +422,16 @@ struct EnhancedMacroCreatorDialog: View {
         if !releasedModifiers.isEmpty && currentModifiers.isEmpty && !modifierKeyPressed && releasedCount == 1 {
             if releasedModifiers.contains(.shift) {
                 let input = EnhancedKeyboardInput(key: .keyboardMapperSpecialKey(.leftShift), modifiers: [])
-                recordedKeys.append(input); currentRecordingText = "Recorded: Shift (standalone)"
+                recordedKeys.append(input); currentRecordingText = String(localized: "Recorded: Shift (standalone)")
             } else if releasedModifiers.contains(.control) {
                 let input = EnhancedKeyboardInput(key: .keyboardMapperSpecialKey(.leftCtrl), modifiers: [])
-                recordedKeys.append(input); currentRecordingText = "Recorded: Ctrl (standalone)"
+                recordedKeys.append(input); currentRecordingText = String(localized: "Recorded: Ctrl (standalone)")
             } else if releasedModifiers.contains(.option) {
                 let input = EnhancedKeyboardInput(key: .keyboardMapperSpecialKey(.leftAlt), modifiers: [])
-                recordedKeys.append(input); currentRecordingText = "Recorded: Alt (standalone)"
+                recordedKeys.append(input); currentRecordingText = String(localized: "Recorded: Alt (standalone)")
             } else if releasedModifiers.contains(.command) {
                 let input = EnhancedKeyboardInput(key: .keyboardMapperSpecialKey(.win), modifiers: [])
-                recordedKeys.append(input); currentRecordingText = "Recorded: Cmd (standalone)"
+                recordedKeys.append(input); currentRecordingText = String(localized: "Recorded: Cmd (standalone)")
             }
         }
 

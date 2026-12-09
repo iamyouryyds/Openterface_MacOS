@@ -39,13 +39,13 @@ enum FirmwareError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .invalidURL:
-            return "Invalid firmware URL"
+            return String(localized: "Invalid firmware URL")
         case .invalidResponse:
-            return "Invalid server response"
+            return String(localized: "Invalid server response")
         case .downloadFailed(let statusCode):
-            return "Download failed with status code: \(statusCode)"
+            return String(localized: "Download failed with status code: \(statusCode)")
         case .writeFailed:
-            return "Failed to write firmware to device"
+            return String(localized: "Failed to write firmware to device")
         }
     }
 }
@@ -424,7 +424,7 @@ struct FirmwareUpdateView: View {
                 startFirmwareFlash()
             }
         } message: {
-            Text("You have selected firmware file: \(selectedFlashFile?.lastPathComponent ?? "<unknown>")\n\nThis will write directly to the device flash memory. Make sure your device is connected and you have the correct firmware file.")
+            Text("You have selected firmware file: \(selectedFlashFile?.lastPathComponent ?? String(localized: "<unknown>"))\n\nThis will write directly to the device flash memory. Make sure your device is connected and you have the correct firmware file.")
         }
         .alert("Firmware Verification Result", isPresented: $showingVerifyResult) {
             Button("OK") { }
@@ -481,7 +481,7 @@ struct FirmwareUpdateView: View {
     private func performFirmwareUpdate() async {
         // Step 1: Stop all operations before firmware update
         await MainActor.run {
-            firmwareManager.updateStatus = "Stopping operations..."
+            firmwareManager.updateStatus = String(localized: "Stopping operations...")
             firmwareManager.updateProgress = 0.05
         }
         
@@ -494,7 +494,7 @@ struct FirmwareUpdateView: View {
     /// Stops all operations before firmware update
     private func stopAllOperations() async {
         await MainActor.run {
-            firmwareManager.updateStatus = "Stopping all operations..."
+            firmwareManager.updateStatus = String(localized: "Stopping all operations...")
         }
         
         // Use the centralized stopAllOperations function from FirmwareManager
@@ -504,7 +504,7 @@ struct FirmwareUpdateView: View {
         try? await Task.sleep(nanoseconds: 1_000_000_000) // 1 second
         
         await MainActor.run {
-            firmwareManager.updateStatus = "All operations stopped. Ready for firmware update..."
+            firmwareManager.updateStatus = String(localized: "All operations stopped. Ready for firmware update...")
         }
     }
     
@@ -520,8 +520,8 @@ struct FirmwareUpdateView: View {
         
         // Show save dialog to let user choose backup location
         let savePanel = NSSavePanel()
-        savePanel.title = "Save Firmware Backup"
-        savePanel.message = "Choose location to save firmware backup"
+        savePanel.title = String(localized: "Save Firmware Backup")
+        savePanel.message = String(localized: "Choose location to save firmware backup")
         savePanel.nameFieldStringValue = defaultFilename
         savePanel.allowedContentTypes = [.data]
         savePanel.canCreateDirectories = true
@@ -544,7 +544,7 @@ struct FirmwareUpdateView: View {
     private func performFirmwareBackup(to backupURL: URL) async {
         // Step 1: Stop all operations before firmware backup to avoid conflicts
         await MainActor.run {
-            firmwareManager.backupStatus = "Stopping operations before backup..."
+            firmwareManager.backupStatus = String(localized: "Stopping operations before backup...")
         }
         
         await stopAllOperations()
@@ -565,7 +565,7 @@ struct FirmwareUpdateView: View {
         let chipset = await MainActor.run { AppStatus.videoChipsetType }
         guard chipset != .unknown else {
             await MainActor.run {
-                verifyResultMessage = "No video chipset detected. Ensure the Openterface device is connected."
+                verifyResultMessage = String(localized: "No video chipset detected. Ensure the Openterface device is connected.")
                 verifySuccess = false
                 showingVerifyResult = true
             }
@@ -575,7 +575,7 @@ struct FirmwareUpdateView: View {
         // MS2130S uses external SPI flash, different verification path
         guard chipset == .ms2109 || chipset == .ms2109s else {
             await MainActor.run {
-                verifyResultMessage = "Firmware verification is not yet supported for MS2130S devices."
+                verifyResultMessage = String(localized: "Firmware verification is not yet supported for MS2130S devices.")
                 verifySuccess = false
                 showingVerifyResult = true
             }
@@ -614,7 +614,7 @@ struct FirmwareUpdateView: View {
             }
             await MainActor.run {
                 isVerifying = false
-                verifyResultMessage = "Could not determine firmware size."
+                verifyResultMessage = String(localized: "Could not determine firmware size.")
                 verifySuccess = false
                 showingVerifyResult = true
             }
@@ -638,7 +638,7 @@ struct FirmwareUpdateView: View {
                 }
                 await MainActor.run {
                     isVerifying = false
-                    verifyResultMessage = "Failed to read firmware at address 0x\(String(format: "%04X", address)). Device may not be responding."
+                    verifyResultMessage = String(localized: "Failed to read firmware at address 0x\(String(format: "%04X", address)). Device may not be responding.")
                     verifySuccess = false
                     showingVerifyResult = true
                 }
@@ -696,8 +696,8 @@ struct FirmwareUpdateView: View {
 
     private func showFlashFileSelector() {
         let openPanel = NSOpenPanel()
-        openPanel.title = "Select Local Firmware File to Flash"
-        openPanel.message = "Choose the local firmware file (.bin) to flash to device"
+        openPanel.title = String(localized: "Select Local Firmware File to Flash")
+        openPanel.message = String(localized: "Choose the local firmware file (.bin) to flash to device")
         openPanel.allowedFileTypes = ["bin"]
         openPanel.allowsMultipleSelection = false
         openPanel.canChooseDirectories = false
@@ -731,7 +731,7 @@ struct FirmwareUpdateView: View {
         }
 
         await MainActor.run {
-            firmwareManager.updateStatus = "Stopping operations before flash..."
+            firmwareManager.updateStatus = String(localized: "Stopping operations before flash...")
             firmwareManager.updateProgress = 0.0
             firmwareManager.isUpdateInProgress = true
         }
@@ -739,7 +739,7 @@ struct FirmwareUpdateView: View {
         await stopAllOperations()
 
         await MainActor.run {
-            firmwareManager.updateStatus = "Loading firmware file..."
+            firmwareManager.updateStatus = String(localized: "Loading firmware file...")
             firmwareManager.updateProgress = 0.0
         }
 
@@ -748,7 +748,7 @@ struct FirmwareUpdateView: View {
             logger.log(content: "FirmwareUpdateView: selected firmware file=\(fileURL.lastPathComponent), size=\(firmwareData.count) bytes")
             if firmwareData.count <= 100 || firmwareData.count > 10_000_000 {
                 await MainActor.run {
-                    firmwareManager.updateStatus = "Invalid firmware file size: \(firmwareData.count) bytes"
+                    firmwareManager.updateStatus = String(localized: "Invalid firmware file size: \(firmwareData.count) bytes")
                     firmwareManager.isUpdateInProgress = false
                 }
                 logger.log(content: "FirmwareUpdateView: invalid firmware file size, aborting flash")
@@ -757,7 +757,7 @@ struct FirmwareUpdateView: View {
 
             await MainActor.run {
                 firmwareManager.updateProgress = 0.1
-                firmwareManager.updateStatus = "Starting flash process..."
+                firmwareManager.updateStatus = String(localized: "Starting flash process...")
             }
 
             let success: Bool
@@ -774,7 +774,7 @@ struct FirmwareUpdateView: View {
             await MainActor.run {
                 firmwareManager.isUpdateInProgress = false
                 firmwareManager.updateProgress = success ? 1.0 : firmwareManager.updateProgress
-                firmwareManager.updateStatus = success ? "Firmware flash completed successfully!" : "Firmware flash failed"
+                firmwareManager.updateStatus = success ? String(localized: "Firmware flash completed successfully!") : String(localized: "Firmware flash failed")
                 // Show the same completion alert as the MS2109 update path
                 updateSuccess = success
                 showingUpdateCompletionAlert = true
@@ -782,7 +782,7 @@ struct FirmwareUpdateView: View {
 
         } catch {
             await MainActor.run {
-                firmwareManager.updateStatus = "Firmware flash error: \(error.localizedDescription)"
+                firmwareManager.updateStatus = String(localized: "Firmware flash error: \(error.localizedDescription)")
                 firmwareManager.isUpdateInProgress = false
             }
         }

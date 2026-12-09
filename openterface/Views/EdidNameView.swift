@@ -27,7 +27,7 @@ import AppKit
 
 struct EdidNameView: View {
     @StateObject private var firmwareManager = FirmwareManager.shared
-    @State private var currentEdidName: String = "Loading..."
+    @State private var currentEdidName: String = String(localized: "Loading...")
     @State private var newEdidName: String = ""
     @State private var showingConfirmation: Bool = false
     @State private var showingCompletionAlert: Bool = false
@@ -84,7 +84,7 @@ struct EdidNameView: View {
                                     .font(.system(size: 14))
                             }
                             .buttonStyle(.borderless)
-                            .disabled(currentEdidName == "Loading...")
+                            .disabled(currentEdidName == String(localized: "Loading..."))
                             .help("Refresh Current Name")
                         }
                     }
@@ -256,10 +256,10 @@ struct EdidNameView: View {
     private func validateEdidName(_ name: String) {
         if name.count > 12 {
             isNameValid = false
-            validationMessage = "Too long"
+            validationMessage = String(localized: "Too long")
         } else if !name.allSatisfy({ $0.isASCII && $0.asciiValue! >= 32 && $0.asciiValue! <= 126 }) {
             isNameValid = false
-            validationMessage = "Invalid characters"
+            validationMessage = String(localized: "Invalid characters")
         } else {
             isNameValid = true
             validationMessage = ""

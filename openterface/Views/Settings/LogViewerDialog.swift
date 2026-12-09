@@ -54,13 +54,13 @@ struct LogViewerDialog: View {
 
         let fileManager = FileManager.default
         guard let documentsDirectory = fileManager.urls(for: .documentDirectory, in: .userDomainMask).first else {
-            loadingError = "Documents directory not found."
+            loadingError = String(localized: "Documents directory not found.")
             return
         }
 
         let logURL = documentsDirectory.appendingPathComponent(AppStatus.logFileName)
         guard fileManager.fileExists(atPath: logURL.path) else {
-            loadingError = "Log file not found at \(logURL.path)"
+            loadingError = String(localized: "Log file not found at \(logURL.path)")
             return
         }
 
@@ -68,7 +68,7 @@ struct LogViewerDialog: View {
             let contents = try String(contentsOf: logURL, encoding: .utf8)
             logText = contents
         } catch {
-            loadingError = "Unable to read log file: \(error.localizedDescription)"
+            loadingError = String(localized: "Unable to read log file: \(error.localizedDescription)")
         }
     }
 
@@ -156,13 +156,13 @@ struct AITraceViewerDialog: View {
 
         let fileManager = FileManager.default
         guard let documentsDirectory = fileManager.urls(for: .documentDirectory, in: .userDomainMask).first else {
-            loadingError = "Documents directory not found."
+            loadingError = String(localized: "Documents directory not found.")
             return
         }
 
         let logURL = documentsDirectory.appendingPathComponent(AppStatus.aiTraceLogFileName)
         guard fileManager.fileExists(atPath: logURL.path) else {
-            loadingError = "AI trace file not found at \(logURL.path)"
+            loadingError = String(localized: "AI trace file not found at \(logURL.path)")
             return
         }
 
@@ -170,7 +170,7 @@ struct AITraceViewerDialog: View {
             traceText = try String(contentsOf: logURL, encoding: .utf8)
             entries = parseTraceEntries(traceText)
         } catch {
-            loadingError = "Unable to read AI trace file: \(error.localizedDescription)"
+            loadingError = String(localized: "Unable to read AI trace file: \(error.localizedDescription)")
             entries = []
         }
     }
@@ -186,7 +186,7 @@ struct AITraceViewerDialog: View {
     private func clearTrace() {
         let fileManager = FileManager.default
         guard let documentsDirectory = fileManager.urls(for: .documentDirectory, in: .userDomainMask).first else {
-            loadingError = "Documents directory not found."
+            loadingError = String(localized: "Documents directory not found.")
             return
         }
 
@@ -200,7 +200,7 @@ struct AITraceViewerDialog: View {
             loadingError = nil
             entries = []
         } catch {
-            loadingError = "Unable to clear AI trace file: \(error.localizedDescription)"
+            loadingError = String(localized: "Unable to clear AI trace file: \(error.localizedDescription)")
         }
     }
 

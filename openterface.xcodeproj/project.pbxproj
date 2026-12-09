@@ -42,6 +42,8 @@
 		53FBE7AE2B3D66D2007785B0 /* openterfaceApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53FBE7AD2B3D66D2007785B0 /* openterfaceApp.swift */; };
 		53FBE7B02B3D66D2007785B0 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53FBE7AF2B3D66D2007785B0 /* ContentView.swift */; };
 		53FBE7B22B3D66D6007785B0 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 53FBE7B12B3D66D6007785B0 /* Assets.xcassets */; };
+		C10CA1E000000000000000B1 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = C10CA1E000000000000000A1 /* Localizable.xcstrings */; };
+		C10CA1E000000000000000B2 /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = C10CA1E000000000000000A2 /* InfoPlist.xcstrings */; };
 		53FBE7C02B3D66D6007785B0 /* openterfaceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53FBE7BF2B3D66D6007785B0 /* openterfaceTests.swift */; };
 		53FBE7CA2B3D66D6007785B0 /* openterfaceUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53FBE7C92B3D66D6007785B0 /* openterfaceUITests.swift */; };
 		53FBE7CC2B3D66D6007785B0 /* openterfaceUITestsLaunchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53FBE7CB2B3D66D6007785B0 /* openterfaceUITestsLaunchTests.swift */; };
@@ -230,6 +232,8 @@
 		53FBE7AD2B3D66D2007785B0 /* openterfaceApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = openterfaceApp.swift; sourceTree = "<group>"; };
 		53FBE7AF2B3D66D2007785B0 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		53FBE7B12B3D66D6007785B0 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		C10CA1E000000000000000A1 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
+		C10CA1E000000000000000A2 /* InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = InfoPlist.xcstrings; sourceTree = "<group>"; };
 		53FBE7B62B3D66D6007785B0 /* openterface.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = openterface.entitlements; sourceTree = "<group>"; };
 		53FBE7BB2B3D66D6007785B0 /* openterfaceTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = openterfaceTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		53FBE7BF2B3D66D6007785B0 /* openterfaceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = openterfaceTests.swift; sourceTree = "<group>"; };
@@ -487,6 +491,8 @@
 				53FBE7DE2B3D6B60007785B0 /* ViewModels */,
 				537F65D02B4E4C6100825B4F /* Settings */,
 				53FBE7B12B3D66D6007785B0 /* Assets.xcassets */,
+				C10CA1E000000000000000A1 /* Localizable.xcstrings */,
+				C10CA1E000000000000000A2 /* InfoPlist.xcstrings */,
 				53FBE7B62B3D66D6007785B0 /* openterface.entitlements */,
 				ECAC3E88A0B9B974C14C4945 /* AI */,
 			);
@@ -893,6 +899,7 @@
 			knownRegions = (
 				en,
 				Base,
+				"zh-Hans",
 			);
 			mainGroup = 53FBE7A12B3D66D2007785B0;
 			packageReferences = (
@@ -917,6 +924,8 @@
 			files = (
 				D2A1B3C42F83000100A1B2C3 /* agents in Resources */,
 				53FBE7B22B3D66D6007785B0 /* Assets.xcassets in Resources */,
+				C10CA1E000000000000000B1 /* Localizable.xcstrings in Resources */,
+				C10CA1E000000000000000B2 /* InfoPlist.xcstrings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

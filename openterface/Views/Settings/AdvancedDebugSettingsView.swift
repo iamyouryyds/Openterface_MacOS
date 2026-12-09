@@ -270,7 +270,7 @@ struct AdvancedDebugSettingsView: View {
     
     private func exportSettings() {
         let panel = NSSavePanel()
-        panel.title = "Export Openterface Settings"
+        panel.title = String(localized: "Export Openterface Settings")
         panel.nameFieldStringValue = "Openterface_Settings_\(getCurrentDateString()).json"
         panel.allowedContentTypes = [.json]
         panel.canCreateDirectories = true
@@ -283,7 +283,7 @@ struct AdvancedDebugSettingsView: View {
                     try jsonData.write(to: url)
                     showingExportSuccess = true
                 } catch {
-                    errorMessage = "Failed to export settings: \(error.localizedDescription)"
+                    errorMessage = String(localized: "Failed to export settings: \(error.localizedDescription)")
                     showingError = true
                 }
             }
@@ -292,7 +292,7 @@ struct AdvancedDebugSettingsView: View {
     
     private func importSettings() {
         let panel = NSOpenPanel()
-        panel.title = "Import Openterface Settings"
+        panel.title = String(localized: "Import Openterface Settings")
         panel.allowedContentTypes = [.json]
         panel.allowsMultipleSelection = false
         
@@ -306,11 +306,11 @@ struct AdvancedDebugSettingsView: View {
                         applyImportedSettings(settings)
                         showingImportSuccess = true
                     } else {
-                        errorMessage = "Invalid settings file format"
+                        errorMessage = String(localized: "Invalid settings file format")
                         showingError = true
                     }
                 } catch {
-                    errorMessage = "Failed to import settings: \(error.localizedDescription)"
+                    errorMessage = String(localized: "Failed to import settings: \(error.localizedDescription)")
                     showingError = true
                 }
             }
@@ -375,7 +375,7 @@ struct AdvancedDebugSettingsView: View {
         guard let version = data["version"] as? String,
               version == "1.0",
               let settings = data["settings"] as? [String: Any] else {
-            errorMessage = "Invalid or incompatible settings file format"
+            errorMessage = String(localized: "Invalid or incompatible settings file format")
             showingError = true
             return
         }

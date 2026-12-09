@@ -113,14 +113,14 @@ struct RemoteControlSettingsView: View {
                                 .foregroundColor(.secondary)
                             if mode == .vnc {
                                 let subtitle = credentialsStore.protocolSubtitle(for: .vnc)
-                                if subtitle != "Not configured" {
+                                if subtitle != String(localized: "Not configured") {
                                     Text(subtitle)
                                         .font(.caption)
                                         .foregroundColor(.blue)
                                 }
                             } else if mode == .rdp {
                                 let subtitle = credentialsStore.protocolSubtitle(for: .rdp)
-                                if subtitle != "Not configured" {
+                                if subtitle != String(localized: "Not configured") {
                                     Text(subtitle)
                                         .font(.caption)
                                         .foregroundColor(.blue)
@@ -440,15 +440,15 @@ struct RemoteControlSettingsView: View {
     private var connectionStatusText: String {
         switch AppStatus.protocolSessionState {
         case .idle:
-            return "Idle"
+            return String(localized: "Idle")
         case .switching:
-            return "Switching"
+            return String(localized: "Switching")
         case .connecting:
-            return "Connecting"
+            return String(localized: "Connecting")
         case .connected:
-            return "Connected"
+            return String(localized: "Connected")
         case .error:
-            return "Error"
+            return String(localized: "Error")
         }
     }
 
@@ -504,7 +504,7 @@ private struct RemoteCredentialEntry: Identifiable, Codable, Equatable {
         let cleanHost = host.trimmingCharacters(in: .whitespacesAndNewlines)
         let cleanUser = username.trimmingCharacters(in: .whitespacesAndNewlines)
         if cleanHost.isEmpty {
-            return cleanUser.isEmpty ? "Not configured" : cleanUser
+            return cleanUser.isEmpty ? String(localized: "Not configured") : cleanUser
         }
         if cleanUser.isEmpty {
             return cleanHost
@@ -598,7 +598,7 @@ private final class RemoteCredentialsStore: ObservableObject {
     }
 
     func protocolSubtitle(for type: RemoteCredentialProtocolType) -> String {
-        selectedCredential(for: type)?.endpointSummary ?? "Not configured"
+        selectedCredential(for: type)?.endpointSummary ?? String(localized: "Not configured")
     }
 
     private func load() {
@@ -638,7 +638,7 @@ private final class RemoteCredentialsStore: ObservableObject {
         let vncEntry = RemoteCredentialEntry(
             id: UUID(),
             protocolType: .vnc,
-            displayName: "Default VNC",
+            displayName: String(localized: "Default VNC"),
             host: settings.vncHost,
             port: settings.vncPort,
             username: settings.vncUsername,
@@ -648,7 +648,7 @@ private final class RemoteCredentialsStore: ObservableObject {
         let rdpEntry = RemoteCredentialEntry(
             id: UUID(),
             protocolType: .rdp,
-            displayName: "Default RDP",
+            displayName: String(localized: "Default RDP"),
             host: settings.rdpHost,
             port: settings.rdpPort,
             username: settings.rdpUsername,
@@ -929,7 +929,7 @@ private struct CredentialEditorDialog: View {
                 }
                 Button("Save") {
                     if entry.displayName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                        entry.displayName = "\(entry.protocolType.displayName) Credential"
+                        entry.displayName = String(localized: "\(entry.protocolType.displayName) Credential")
                     }
                     store.upsert(entry, password: password)
                     store.selectCredential(id: entry.id, for: entry.protocolType)

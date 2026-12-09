@@ -196,7 +196,7 @@ struct WCHFlashSettingsView: View {
                         .disabled(!canOperate)
                     }
 
-                    let flashWarning = "⚠ Flashing will erase and overwrite the chip firmware."
+                    let flashWarning = String(localized: "⚠ Flashing will erase and overwrite the chip firmware.")
                     Text(flashWarning)
                         .font(.caption)
                         .foregroundColor(.orange)

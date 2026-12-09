@@ -115,7 +115,7 @@ struct KeyMappingSettingsView: View {
                         SpecialKeyButton(key: .F5, label: "F5")
                         SpecialKeyButton(key: .F11, label: "F11")
                         SpecialKeyButton(key: .F12, label: "F12")
-                        SpecialKeyButton(key: .windowsWin, label: "Win Key")
+                        SpecialKeyButton(key: .windowsWin, label: String(localized: "Win Key"))
                     }
                 }
                 .padding(.vertical, 8)
