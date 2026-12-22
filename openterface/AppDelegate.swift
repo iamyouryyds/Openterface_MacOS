@@ -293,6 +293,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         // Apply protocol mode at launch so KVM/VNC startup behavior is explicit.
         applyConnectionProtocolMode(UserSettings.shared.connectionProtocolMode, reason: "app launch")
 
+        MCPClientInstaller().refreshSkills()
+
         // Start MCP server if enabled in settings
         if UserSettings.shared.mcpServerEnabled {
             MCPServer.shared.start(

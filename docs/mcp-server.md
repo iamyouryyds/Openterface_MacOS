@@ -32,7 +32,9 @@ All requests require a Bearer token in the `Authorization` header. The token is 
 
 ## Client Configuration
 
-Click **Settings > MCP Server > Connect AI Clients**, then double-click the script shown in Finder. It adds the server `Openterface_KVM` to Claude Code, Codex and Claude Desktop, and installs the `openterface-kvm` skill for Claude Code and Codex. It can be run again at any time.
+Click **Settings > MCP Server > Install AI (MCP) Connector**. It adds the server `Openterface_KVM` and the `openterface-kvm` skill to the AI clients found on this Mac: Claude Code, Claude Desktop (server only), Codex, Copilot, ZCode, Antigravity, Grok Build, Kimi Code and Kimi Desktop. Other settings in their configs are kept. The same button uninstalls the connector.
+
+Then start a new session in the client and type `/openterface-kvm`, or `$openterface-kvm` in Codex. Mentioning Openterface, KVM or the target computer also works.
 
 For other clients that start stdio servers (Cursor, …), use:
 
@@ -629,6 +631,7 @@ The server enforces a rate limit of 10 tool calls per second per client. Exceedi
 | `MCP/MCPToolRegistry.swift` | Tool registration and dispatch |
 | `MCP/MCPKeychainStore.swift` | Auth token storage |
 | `MCP/MCPStdioBridge.swift` | stdio bridge (`--mcp-stdio`) |
-| `MCP/MCPClients/` | Client setup script and skill |
+| `MCP/MCPClientInstaller.swift` | Installs the connector in AI clients |
+| `MCP/MCPClients/` | Skill for AI clients |
 | `MCP/Tools/*.swift` | Individual tool implementations |
 | `MCP/Views/MCPSettingsView.swift` | Settings UI |

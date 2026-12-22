@@ -14,6 +14,26 @@
 	<true/>
 	<key>com.apple.security.files.user-selected.read-write</key>
 	<true/>
+	<!-- Only what MCPClientInstaller writes: the MCP configs and skill folders of AI clients. -->
+	<key>com.apple.security.temporary-exception.files.home-relative-path.read-write</key>
+	<array>
+		<string>/.claude.json</string>
+		<string>/.claude/skills/</string>
+		<string>/Library/Application Support/Claude/claude_desktop_config.json</string>
+		<string>/.codex/config.toml</string>
+		<string>/.codex/skills/</string>
+		<string>/.copilot/mcp-config.json</string>
+		<string>/.copilot/skills/</string>
+		<string>/.zcode/cli/config.json</string>
+		<string>/.zcode/skills/</string>
+		<string>/.gemini/config/</string>
+		<string>/.cursor/mcp.json</string>
+		<string>/.grok/skills/</string>
+		<string>/.kimi-code/mcp.json</string>
+		<string>/.kimi-code/skills/</string>
+		<string>/Library/Application Support/kimi-desktop/daimon-share/daimon/runtime/kimi-code/home/mcp.json</string>
+		<string>/Library/Application Support/kimi-desktop/daimon-share/daimon/skills/</string>
+	</array>
 	<key>com.apple.security.network.client</key>
 	<true/>
 	<key>com.apple.security.network.server</key>

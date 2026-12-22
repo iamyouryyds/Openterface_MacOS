@@ -67,6 +67,7 @@ struct SettingsScreen: View {
                         .padding(.vertical, 10)
                         .background(selectedTab == tab ? Color.blue.opacity(0.2) : Color.clear)
                         .foregroundColor(selectedTab == tab ? .blue : .primary)
+                        .contentShape(Rectangle())
                     }
                     .buttonStyle(PlainButtonStyle())
                 }

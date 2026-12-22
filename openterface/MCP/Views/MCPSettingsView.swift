@@ -7,6 +7,9 @@ struct MCPSettingsView: View {
     @State private var isServerRunning = false
     @State private var showToken = false
     @State private var copiedConfig = false
+    @State private var isConnectorInstalled = false
+    @State private var connectorMessage = ""
+    private let installer = MCPClientInstaller()
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -90,15 +93,16 @@ struct MCPSettingsView: View {
                     .font(.subheadline)
                     .fontWeight(.medium)
 
-                Button("Connect AI Clients") {
-                    if let script = Bundle.main.url(forResource: "connect-ai-clients", withExtension: "command", subdirectory: "MCPClients") {
-                        // macOS does not let a sandboxed app open a script in Terminal, so the user does it from Finder.
-                        NSWorkspace.shared.activateFileViewerSelecting([script])
-                    }
-                }
-                .buttonStyle(.borderedProminent)
+                Button(isConnectorInstalled ? "Uninstall AI (MCP) Connector" : "Install AI (MCP) Connector", action: toggleConnector)
+                    .buttonStyle(.borderedProminent)
 
-                Text("Shows the setup script in Finder. Double-click it to add Openterface to Claude Code, Codex and Claude Desktop on this Mac. For other MCP clients, use this config:")
+                if !connectorMessage.isEmpty {
+                    Text(connectorMessage)
+                        .font(.caption)
+                        .textSelection(.enabled)
+                }
+
+                Text("Adds Openterface to the AI clients on this Mac, such as Claude Code, Codex and Claude Desktop. Then start a new session there and type /openterface-kvm (in Codex: $openterface-kvm). For other MCP clients, use this config:")
                     .font(.caption)
                     .foregroundColor(.secondary)
 
@@ -172,6 +176,7 @@ struct MCPSettingsView: View {
         }
         .padding()
         .onAppear {
+            isConnectorInstalled = installer.isInstalled
             isServerRunning = MCPServer.shared.isRunning
             MCPServer.shared.onStatusChanged = { running in
                 DispatchQueue.main.async {
@@ -179,6 +184,21 @@ struct MCPSettingsView: View {
                 }
             }
         }
+    }
+
+    private func toggleConnector() {
+        let wasInstalled = isConnectorInstalled
+        let result = wasInstalled ? installer.uninstall() : installer.install()
+        let done = result.done.joined(separator: ", ")
+        var lines = [wasInstalled ? String(localized: "Uninstalled: \(done)") : String(localized: "Installed: \(done)")]
+        if !wasInstalled, !result.skipped.isEmpty {
+            lines.append(String(localized: "Skipped, not on this Mac: \(result.skipped.joined(separator: ", "))"))
+        }
+        if !result.failed.isEmpty {
+            lines.append(String(localized: "Failed: \(result.failed.joined(separator: "; "))"))
+        }
+        connectorMessage = lines.joined(separator: "\n")
+        isConnectorInstalled = installer.isInstalled
     }
 
     private var tools: [MCPToolDefinition] {

@@ -386,3 +386,112 @@ final class KeyReleaseTests: XCTestCase {
         }
     }
 }
+
+final class MCPClientInstallerTests: XCTestCase {
+    private var home: URL!
+    private var installer: MCPClientInstaller!
+    private let app = "/Applications/openterface.app/Contents/MacOS/openterface"
+
+    override func setUpWithError() throws {
+        home = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let skill = home.appendingPathComponent("bundle/openterface-kvm")
+        try FileManager.default.createDirectory(at: skill, withIntermediateDirectories: true)
+        try "new skill".write(to: skill.appendingPathComponent("SKILL.md"), atomically: true, encoding: .utf8)
+        installer = MCPClientInstaller(home: home, executable: app, skill: skill)
+    }
+
+    override func tearDownWithError() throws {
+        try FileManager.default.removeItem(at: home)
+    }
+
+    private func write(_ text: String, to path: String) throws {
+        let url = home.appendingPathComponent(path)
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try text.write(to: url, atomically: true, encoding: .utf8)
+    }
+
+    private func read(_ path: String) -> String? {
+        try? String(contentsOf: home.appendingPathComponent(path), encoding: .utf8)
+    }
+
+    private func json(_ path: String) throws -> NSDictionary {
+        let data = try Data(contentsOf: home.appendingPathComponent(path))
+        return try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? NSDictionary)
+    }
+
+    func testInstallAddsTheServerAndSkillAndKeepsTheRestOfTheConfig() throws {
+        try write(#"{"theme": "dark", "mcpServers": {"other": {"command": "/x"}}}"#, to: ".claude.json")
+        try write("", to: ".claude/keep")
+        let config = home.appendingPathComponent(".claude.json").path
+        try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: config)
+
+        let result = installer.install()
+
+        XCTAssertEqual(result.done, ["Claude Code"])
+        XCTAssertEqual(result.failed, [])
+        XCTAssertEqual(try json(".claude.json"), [
+            "theme": "dark",
+            "mcpServers": ["other": ["command": "/x"], "Openterface_KVM": ["type": "stdio", "command": app, "args": ["--mcp-stdio"]]]
+        ])
+        XCTAssertEqual(read(".claude/skills/openterface-kvm/SKILL.md"), "new skill")
+        XCTAssertEqual(try FileManager.default.attributesOfItem(atPath: config)[.posixPermissions] as? Int, 0o600)
+        XCTAssertTrue(installer.isInstalled)
+    }
+
+    func testClientsThatAreNotOnThisMacAreSkipped() throws {
+        try write("", to: ".gemini/settings")
+        let result = installer.install()
+        XCTAssertEqual(result.done, [])
+        XCTAssertEqual(result.skipped.count, MCPClientInstaller.clients.count)
+        XCTAssertNil(read(".claude.json"))
+        XCTAssertFalse(installer.isInstalled)
+    }
+
+    func testCodexConfigGetsOneTableAndKeepsTheOthers() throws {
+        try write("model = \"m\"\n\n[mcp_servers.Openterface_KVM]\ncommand = \"/old\"\n\n[mcp_servers.Openterface_KVM.env]\nA = \"1\"\n\n[tui]\nx = 1\n",
+                  to: ".codex/config.toml")
+        XCTAssertEqual(installer.install().done, ["Codex"])
+        XCTAssertEqual(read(".codex/config.toml"),
+                       "model = \"m\"\n\n[tui]\nx = 1\n\n[mcp_servers.Openterface_KVM]\ncommand = \"\(app)\"\nargs = [\"--mcp-stdio\"]\n")
+    }
+
+    func testNestedServerTableIsCreatedInAnEmptyConfig() throws {
+        try write("", to: ".zcode/cli/config.json")
+        XCTAssertEqual(installer.install().done, ["ZCode(GLM)"])
+        let servers = (try json(".zcode/cli/config.json")["mcp"] as? NSDictionary)?["servers"] as? NSDictionary
+        XCTAssertEqual((servers?["Openterface_KVM"] as? NSDictionary)?["command"] as? String, app)
+    }
+
+    func testUnreadableConfigIsReportedAndLeftAlone() throws {
+        try write("{ // comment\n}", to: ".claude.json")
+        try write("", to: ".claude/keep")
+        try write("", to: ".codex/config.toml")
+        let result = installer.install()
+        XCTAssertEqual(result.done, ["Codex"])
+        XCTAssertEqual(result.failed.count, 1)
+        XCTAssertEqual(read(".claude.json"), "{ // comment\n}")
+    }
+
+    func testUninstallRemovesOnlyOpenterface() throws {
+        try write(#"{"mcpServers": {"other": {"command": "/x"}}}"#, to: ".claude.json")
+        try write("mine", to: ".claude/skills/other/SKILL.md")
+        try write("model = \"m\"\n", to: ".codex/config.toml")
+        _ = installer.install()
+
+        XCTAssertEqual(installer.uninstall().done, ["Claude Code", "Codex"])
+
+        XCTAssertEqual(try json(".claude.json"), ["mcpServers": ["other": ["command": "/x"]]])
+        XCTAssertEqual(read(".codex/config.toml"), "model = \"m\"\n")
+        XCTAssertEqual(read(".claude/skills/other/SKILL.md"), "mine")
+        XCTAssertNil(read(".claude/skills/openterface-kvm/SKILL.md"))
+        XCTAssertFalse(installer.isInstalled)
+    }
+
+    func testRefreshUpdatesInstalledSkillsOnly() throws {
+        try write("old skill", to: ".claude/skills/openterface-kvm/SKILL.md")
+        try write("", to: ".codex/config.toml")
+        installer.refreshSkills()
+        XCTAssertEqual(read(".claude/skills/openterface-kvm/SKILL.md"), "new skill")
+        XCTAssertNil(read(".codex/skills/openterface-kvm/SKILL.md"))
+    }
+}

@@ -191,6 +191,16 @@
         }
       }
     },
+    "%@ is not valid JSON, so it was not changed" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 不是有效的 JSON，未作修改"
+          }
+        }
+      }
+    },
     "%@ Mode" : {
       "localizations" : {
         "zh-Hans" : {
@@ -497,6 +507,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "添加宏"
+          }
+        }
+      }
+    },
+    "Adds Openterface to the AI clients on this Mac, such as Claude Code, Codex and Claude Desktop. Then start a new session there and type /openterface-kvm (in Codex: $openterface-kvm). For other MCP clients, use this config:" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将 Openterface 接入本机的 Claude Code、Codex、Claude Desktop 等 AI 客户端。完成后在其中新开一个会话，输入 /openterface-kvm 即可使用（Codex 中为 $openterface-kvm）。其他 MCP 客户端请使用以下配置："
           }
         }
       }
@@ -1857,16 +1877,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "连接"
-          }
-        }
-      }
-    },
-    "Connect AI Clients" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "接入 AI 客户端"
           }
         }
       }
@@ -3671,6 +3681,16 @@
         }
       }
     },
+    "Failed: %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "失败：%@"
+          }
+        }
+      }
+    },
     "Fallback probe invalid response" : {
       "localizations" : {
         "zh-Hans" : {
@@ -4567,6 +4587,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "输入：%@"
+          }
+        }
+      }
+    },
+    "Install AI (MCP) Connector" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "安装 AI (MCP) 连接器"
+          }
+        }
+      }
+    },
+    "Installed: %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已安装：%@"
           }
         }
       }
@@ -8101,16 +8141,6 @@
         }
       }
     },
-    "Shows the setup script in Finder. Double-click it to add Openterface to Claude Code, Codex and Claude Desktop on this Mac. For other MCP clients, use this config:" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在访达中显示接入脚本，双击即可将 Openterface 接入本机的 Claude Code、Codex 和 Claude Desktop。其他 MCP 客户端请使用以下配置："
-          }
-        }
-      }
-    },
     "Size" : {
       "localizations" : {
         "zh-Hans" : {
@@ -8137,6 +8167,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已跳过"
+          }
+        }
+      }
+    },
+    "Skipped, not on this Mac: %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已跳过（本机未安装）：%@"
           }
         }
       }
@@ -9187,6 +9227,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "无法读取日志文件：%@"
+          }
+        }
+      }
+    },
+    "Uninstall AI (MCP) Connector" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "卸载 AI (MCP) 连接器"
+          }
+        }
+      }
+    },
+    "Uninstalled: %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已卸载：%@"
           }
         }
       }

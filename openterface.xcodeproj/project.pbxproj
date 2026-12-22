@@ -11,6 +11,7 @@
 		A11CE0032F00000300000004 /* MCPTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11CE0032F00000300000003 /* MCPTests.swift */; };
 		A11CE0052F00000500000002 /* KeyMappingSettingsViewTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11CE0052F00000500000001 /* KeyMappingSettingsViewTests.swift */; };
 		A11CE0032F00000300000002 /* MCPStdioBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11CE0032F00000300000001 /* MCPStdioBridge.swift */; };
+		A11CE0062F00000600000002 /* MCPClientInstaller.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11CE0062F00000600000001 /* MCPClientInstaller.swift */; };
 		A11CE0042F00000400000002 /* MCPRunActionsTool.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11CE0042F00000400000001 /* MCPRunActionsTool.swift */; };
 		096BC0DC3EF26CF775476321 /* MetalRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6321752D533F2C3F5DACEC0F /* MetalRenderer.swift */; };
 		11316E1CAAD443E1A189A7C4 /* MCPHTTPServer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 223EF7DD91074506A3FB0CA7 /* MCPHTTPServer.swift */; };
@@ -201,6 +202,7 @@
 		A11CE0032F00000300000003 /* MCPTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MCPTests.swift; sourceTree = "<group>"; };
 		A11CE0052F00000500000001 /* KeyMappingSettingsViewTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyMappingSettingsViewTests.swift; sourceTree = "<group>"; };
 		A11CE0032F00000300000001 /* MCPStdioBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MCPStdioBridge.swift; sourceTree = "<group>"; };
+		A11CE0062F00000600000001 /* MCPClientInstaller.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MCPClientInstaller.swift; sourceTree = "<group>"; };
 		A11CE0042F00000400000001 /* MCPRunActionsTool.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MCPRunActionsTool.swift; sourceTree = "<group>"; };
 		00B217919CE6400D9C877650 /* ChatManagerTypes.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ChatManagerTypes.swift; sourceTree = "<group>"; };
 		023D501708EB44B8968F968B /* ChatPersistenceService.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ChatPersistenceService.swift; sourceTree = "<group>"; };
@@ -812,6 +814,7 @@
 				9C0392A297994D559BDA152A /* MCPSSEWriter.swift */,
 				B5688427369D40F3A351037C /* MCPKeychainStore.swift */,
 				A11CE0032F00000300000001 /* MCPStdioBridge.swift */,
+				A11CE0062F00000600000001 /* MCPClientInstaller.swift */,
 				A11CE0032F00000300000005 /* MCPClients */,
 				4C4C6681FA844A7FB388D121 /* Tools */,
 				5320615125AE426D81DE25BA /* Views */,
@@ -1040,6 +1043,7 @@
 				A8820AA789C84529A0EAA8CC /* MCPToolRegistry.swift in Sources */,
 				710FCDC130184B4490D1DF42 /* MCPServer.swift in Sources */,
 				A11CE0032F00000300000002 /* MCPStdioBridge.swift in Sources */,
+				A11CE0062F00000600000002 /* MCPClientInstaller.swift in Sources */,
 				A11CE0042F00000400000002 /* MCPRunActionsTool.swift in Sources */,
 				11316E1CAAD443E1A189A7C4 /* MCPHTTPServer.swift in Sources */,
 				42F7336D9D4541DD932D2102 /* MCPHTTPConnection.swift in Sources */,

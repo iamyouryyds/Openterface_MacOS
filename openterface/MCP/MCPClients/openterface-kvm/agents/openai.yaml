@@ -1,0 +1,4 @@
+interface:
+  display_name: "Openterface KVM"
+  short_description: "Control the computer wired to this Mac"
+  default_prompt: "Use $openterface-kvm to look at the target computer's screen."
