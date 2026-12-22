@@ -44,6 +44,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     private var chatWindowManager: any ChatWindowManagerProtocol
     private var logger: any LoggerProtocol
     private var pendingWindowSizeUpdateAfterResize = false
+    /// The display the main window is on.
+    var windowDisplayID: CGDirectDisplayID?
+    private var isFullScreen = false
     private var shouldRestoreAspectRatioAfterLiveResize = false
     private var liveResizeAxis: LiveResizeAxis?
     private var isShowingProtocolErrorAlert = false
@@ -99,10 +102,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         let axis: LiveResizeAxis
         if let liveResizeAxis {
             axis = liveResizeAxis
+        } else if isFullScreen {
+            // Fill as much of the screen as the ratio allows, whatever size the window has now.
+            axis = baseSize.width / ratio + toolbarHeight <= baseSize.height ? .width : .height
         } else {
-            let widthDelta = hasValidWidth ? abs(baseSize.width - currentSize.width) : 0
-            let heightDelta = hasValidHeight ? abs(baseSize.height - currentSize.height) : 0
-            axis = (!hasValidHeight || widthDelta >= heightDelta) ? .width : .height
+            // macOS lays the window out again, such as after full screen, with a height that leaves out the toolbar.
+            axis = .width
         }
 
         if axis == .width, hasValidWidth {
@@ -563,6 +568,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
                     // // Set maximum size to something reasonable (2x initial size)
                     // window.maxSize = NSSize(width: aspectRatio.width * 2, height: aspectRatio.height * 2)
                     window.center()
+                    windowDisplayID = displayID(of: window.screen ?? NSScreen.main)
                     
                     // Apply always on top setting if enabled
                     WindowUtils.shared.setAlwaysOnTop(UserSettings.shared.isAlwaysOnTop)
@@ -812,7 +818,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     
     // Update window size
     func updateWindowSize(window: NSWindow) {
-        if window.inLiveResize {
+        // A full screen window fills the display, so its size is updated when it leaves full screen.
+        if window.inLiveResize || isFullScreen {
             pendingWindowSizeUpdateAfterResize = true
             logResizeEvent("updateWindowSize deferred", window: window)
             return
@@ -855,6 +862,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     func windowDidResize(_ notification: Notification) {
         if let window = notification.object as? NSWindow {
             logResizeEvent("windowDidResize", window: window)
+            moveToBottomInFullScreen(window)
             updateWindowAppStatus(for: window)
         }
         if let window = notification.object as? NSWindow, !window.inLiveResize {
@@ -865,11 +873,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     func windowDidMove(_ notification: Notification) {
         if let window = notification.object as? NSWindow {
             logResizeEvent("windowDidMove", window: window)
+            moveToBottomInFullScreen(window)
             updateWindowAppStatus(for: window)
             if !window.inLiveResize {
                 chatWindowManager.updateDockPosition(animated: false)
             }
         }
+    }
+
+    /// macOS centers a full screen window that is shorter than the screen, so the video would move
+    /// whenever the toolbar's height changes. At the bottom of the screen it stays in place.
+    private func moveToBottomInFullScreen(_ window: NSWindow) {
+        guard isFullScreen, let screen = window.screen, window.frame.minY != screen.frame.minY else { return }
+        window.setFrameOrigin(NSPoint(x: window.frame.minX, y: screen.frame.minY))
     }
 
     /// Updates AppStatus.currentView / currentWindow to reflect the current
@@ -943,7 +959,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     func windowWillResize(_ sender: NSWindow, to targetFrameSize: NSSize) -> NSSize {
         logger.log(content: "[ResizeDebug] windowWillResize target={\(frameSummary(NSRect(origin: .zero, size: targetFrameSize)))} current={\(frameSummary(sender.frame))} inLiveResize=\(sender.inLiveResize)")
 
-        if sender.inLiveResize, liveResizeAxis == nil, UserSettings.shared.isAspectRatioLocked {
+        if sender.inLiveResize, liveResizeAxis == nil, !isFullScreen, UserSettings.shared.isAspectRatioLocked {
             let widthValid = targetFrameSize.width.isFinite && targetFrameSize.width > 0
             let heightValid = targetFrameSize.height.isFinite && targetFrameSize.height > 0
             let widthDelta = widthValid ? abs(targetFrameSize.width - sender.frame.width) : 0
@@ -962,7 +978,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     func windowWillStartLiveResize(_ notification: Notification) {
         stopMouseMonitor()
         if let window = notification.object as? NSWindow {
-            shouldRestoreAspectRatioAfterLiveResize = UserSettings.shared.isAspectRatioLocked
+            // macOS also reports a live resize while it enters or leaves full screen.
+            shouldRestoreAspectRatioAfterLiveResize = UserSettings.shared.isAspectRatioLocked && !isFullScreen
             liveResizeAxis = nil
             logResizeEvent("windowWillStartLiveResize", window: window)
         }
@@ -1010,10 +1027,36 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         handleToolbarAutoHide()
     }
 
+    func windowWillEnterFullScreen(_ notification: Notification) {
+        isFullScreen = true
+    }
+
+    func windowDidFailToEnterFullScreen(_ window: NSWindow) {
+        isFullScreen = false
+    }
+
+    func windowWillExitFullScreen(_ notification: Notification) {
+        isFullScreen = false
+    }
+
+    func windowDidExitFullScreen(_ notification: Notification) {
+        guard pendingWindowSizeUpdateAfterResize, let window = notification.object as? NSWindow else { return }
+        pendingWindowSizeUpdateAfterResize = false
+        updateWindowSize(window: window)
+    }
+
+    private func displayID(of screen: NSScreen?) -> CGDirectDisplayID? {
+        screen?.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? CGDirectDisplayID
+    }
+
     // Handle window moving between screens
     func windowDidChangeScreen(_ notification: Notification) {
         guard let window = notification.object as? NSWindow,
               let screen = window.screen else { return }
+
+        // macOS also sends this when the user switches Spaces or enters or leaves full screen.
+        let movedToAnotherDisplay = displayID(of: screen) != windowDisplayID
+        windowDisplayID = displayID(of: screen)
         
         let screenFrame = screen.visibleFrame
         let currentFrame = window.frame
@@ -1023,7 +1066,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         let targetAspectRatio = desiredAspectRatio()
         
         // Check if aspect ratio is significantly different (allowing for small floating point differences)
-        if abs(currentAspectRatio - targetAspectRatio) > 0.01 {
+        if movedToAnotherDisplay, !isFullScreen, abs(currentAspectRatio - targetAspectRatio) > 0.01 {
             // Create a target size based on 90% of the screen's maximum size
             let targetSize = NSSize(
                 width: screenFrame.width * 0.9,
@@ -1287,7 +1330,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
 
     private func handleToolbarAutoHide() {
         guard let window = NSApplication.shared.mainWindow else { return }
-        let isZoomed = window.zoomedOrFullScreen
+        // A full screen window can count as zoomed too, but its toolbar stays.
+        let isZoomed = window.zoomedOrFullScreen && !isFullScreen
         if isZoomed {
             if !isToolbarHiddenForMaximize {
                 window.toolbar?.isVisible = false
