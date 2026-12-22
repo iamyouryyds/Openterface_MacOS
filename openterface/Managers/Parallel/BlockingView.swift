@@ -290,14 +290,7 @@ final class BlockingView: NSView {
             handleModifier(.leftCtrl, flag: .control)
             handleModifier(.leftAlt, flag: .option)
             handleModifier(.win, flag: .command)
-            // Caps Lock handling
-            if newFlags.contains(.capsLock) && !oldFlags.contains(.capsLock) {
-                if let keyCode = KeyboardManager.shared.kbm.fromSpecialKeyToKeyCode(code: .capsLock) {
-                    KeyboardManager.shared.kbm.pressKey(keys: [keyCode], modifiers: newFlags)
-                }
-            } else if !newFlags.contains(.capsLock) && oldFlags.contains(.capsLock) {
-                KeyboardManager.shared.kbm.releaseKey(keys: KeyboardManager.shared.pressedKeys)
-            }
+            KeyboardManager.shared.handleCapsLockKey(newFlags)
         }
 
         lastModifierFlags = newFlags

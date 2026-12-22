@@ -285,7 +285,12 @@ final class MCPStdioBridgeTests: XCTestCase {
 final class KeyReleaseTests: XCTestCase {
     private final class RecordingSerialPort: SerialPortManagerProtocol {
         var reports: [[UInt8]] = []
-        func sendAsyncCommand(command: [UInt8], force: Bool) { reports.append(command) }
+        /// Like a real target: a Caps Lock press toggles it, and the chip reports it only when asked.
+        var targetCapsLock = false
+        func sendAsyncCommand(command: [UInt8], force: Bool) {
+            if command[7...12].contains(0x39) { targetCapsLock.toggle() }
+            reports.append(command)
+        }
 
         var isDeviceReady = true
         var baudrate = 0
@@ -301,7 +306,10 @@ final class KeyReleaseTests: XCTestCase {
         func getChipParameterCfg() {}
         func resetHidChip() {}
         func resetHidChipToFactory(completion: @escaping (Bool) -> Void) {}
-        func getHidInfo() {}
+        func getHidInfo() {
+            let isOn = targetCapsLock
+            DispatchQueue.main.async { SerialPortStatus.shared.isCapLockOn = isOn }
+        }
         func setSdToHost(force: Bool, completion: @escaping (Bool) -> Void) {}
         func setSdToTarget(force: Bool, completion: @escaping (Bool) -> Void) {}
         func querySdDirection(force: Bool, completion: @escaping (SDCardDirection?) -> Void) {}
@@ -338,6 +346,7 @@ final class KeyReleaseTests: XCTestCase {
     }
 
     override func tearDown() {
+        SerialPortStatus.shared.isCapLockOn = false
         DependencyContainer.shared.register(SerialPortManagerProtocol.self, instance: previousPort)
         DependencyContainer.shared.register(ParallelManagerProtocol.self, instance: previousParallelManager)
         super.tearDown()
@@ -377,13 +386,54 @@ final class KeyReleaseTests: XCTestCase {
 
     func testParallelModeModifierReleasesOnTheTarget() {
         let view = BlockingView(frame: .zero)
-        for (keyCode, flag) in [(UInt16(56), NSEvent.ModifierFlags.shift), (57, .capsLock)] {
-            port.reports = []
-            view.flagsChanged(with: event(.flagsChanged, keyCode: keyCode, flags: flag))
-            view.flagsChanged(with: event(.flagsChanged, keyCode: keyCode))
-            XCTAssertEqual(reports.count, 2)
-            XCTAssertEqual(reports.last, nothingHeld)
+        view.flagsChanged(with: event(.flagsChanged, keyCode: 56, flags: .shift))
+        view.flagsChanged(with: event(.flagsChanged, keyCode: 56))
+        XCTAssertEqual(reports.count, 2)
+        XCTAssertEqual(reports.last, nothingHeld)
+    }
+
+    /// Mac Caps Lock state after each event, and what the target must show then.
+    private func assertTargetCapsLock(after flags: [NSEvent.ModifierFlags], is expected: [Bool], line: UInt = #line) {
+        let manager = KeyboardManager(monitorEvents: false, pollCapsLock: false)
+        manager.isCapsLockOn = false
+        let states = flags.map { flag -> Bool in
+            manager.handleCapsLockKey(flag)
+            RunLoop.main.run(until: Date() + 0.4)
+            return port.targetCapsLock
         }
+        XCTAssertEqual(states, expected, line: line)
+        XCTAssertEqual(SerialPortStatus.shared.isCapLockOn, expected.last, line: line)
+        if !reports.isEmpty { XCTAssertEqual(reports.last, nothingHeld, line: line) }
+    }
+
+    func testTargetCapsLockFollowsTheMac() {
+        assertTargetCapsLock(after: [.capsLock, [], .capsLock, []], is: [true, false, true, false])
+    }
+
+    func testOtherModifiersDoNotToggleTheTargetCapsLock() {
+        assertTargetCapsLock(after: [.capsLock, [.capsLock, .shift], .capsLock], is: [true, true, true])
+    }
+
+    func testTargetCapsLockIsNotPressedWhenItAlreadyMatches() {
+        port.targetCapsLock = true
+        assertTargetCapsLock(after: [.capsLock], is: [true])
+        XCTAssertEqual(reports, [])
+    }
+
+    func testTextKeepsItsCaseWhenTheTargetCapsLockIsOn() async {
+        await MainActor.run { SerialPortStatus.shared.isCapLockOn = true }
+        port.targetCapsLock = true
+        _ = await MCPTypeTextTool().execute(arguments: ["text": "aB1!"])
+        let pressed = reports.filter { $0[2] != 0 }
+        XCTAssertEqual(pressed.map { $0[2] }, [0x04, 0x05, 0x1E, 0x1E])
+        XCTAssertEqual(pressed.map { $0[0] != 0 }, [true, false, false, true], "Shift")
+    }
+
+    func testOnScreenKeyboardShowsTheTargetCapsLock() {
+        let manager = KeyboardManager(monitorEvents: false, pollCapsLock: false)
+        manager.isCapsLockOn = false
+        SerialPortStatus.shared.isCapLockOn = true
+        XCTAssertTrue(manager.shouldShowUppercase)
     }
 }
 

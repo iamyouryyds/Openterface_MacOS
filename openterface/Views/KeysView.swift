@@ -48,6 +48,7 @@ public struct FloatingKeysWindow: View {
     private var floatingKeyboardManager = DependencyContainer.shared.resolve(FloatingKeyboardManagerProtocol.self)
     let onClose: () -> Void
     @State private var showMultimediaKeys = false
+    @State private var isTargetCapsLockOn = false
     
     public init(onClose: @escaping () -> Void) {
         self.onClose = onClose
@@ -401,7 +402,8 @@ public struct FloatingKeysWindow: View {
                         Button("Caps Lock", action: {
                             keyboardManager.toggleCapsLock()
                         })
-                        .buttonStyle(CustomButtonStyle(programmaticPressed: keyboardManager.isCapsLockOn))
+                        .buttonStyle(CustomButtonStyle(programmaticPressed: isTargetCapsLockOn))
+                        .onReceive(SerialPortStatus.shared.$isCapLockOn) { isTargetCapsLockOn = $0 }
                         
                         ForEach(["A", "S", "D", "F", "G", "H", "J", "K", "L"], id: \ .self) { letter in
                             let key = keyboardManager.shouldShowUppercase ? letter : letter.lowercased()

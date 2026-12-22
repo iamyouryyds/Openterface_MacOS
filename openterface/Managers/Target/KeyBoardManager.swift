@@ -21,6 +21,7 @@
 */
 
 import Cocoa
+import Combine
 import SwiftUI
 import CoreGraphics
 
@@ -33,6 +34,7 @@ enum PasteResult: Equatable {
 class KeyboardManager: ObservableObject, KeyboardManagerProtocol {
     private var  logger: LoggerProtocol = DependencyContainer.shared.resolve(LoggerProtocol.self)
     private var hostCapsLockPollTimer: Timer?
+    private var targetCapsLockQuery: AnyCancellable?
     
     static let SHIFT_KEYS = ["~", "!", "@", "#", "$", "%", "^", "&", "*", "(", ")", "_", "+", "{", "}", "|", ":", "\"", "<", ">", "?"]
     static let shared = KeyboardManager()
@@ -179,7 +181,7 @@ class KeyboardManager: ObservableObject, KeyboardManagerProtocol {
     // Computed property to check if letters should be uppercase 
     // (Shift XOR Caps Lock - they cancel each other when both are active)
     var shouldShowUppercase: Bool {
-        return isShiftHeld != isCapsLockOn  // XOR logic: uppercase when exactly one is active
+        return isShiftHeld != SerialPortStatus.shared.isCapLockOn  // XOR logic: uppercase when exactly one is active
     }
     
     // Function to get the shifted version of symbols and numbers
@@ -256,10 +258,11 @@ class KeyboardManager: ObservableObject, KeyboardManagerProtocol {
         let capsLockActive = flags.contains(.maskAlphaShift)
         guard capsLockActive != isCapsLockOn else { return }
 
-        if Thread.isMainThread {
-            isCapsLockOn = capsLockActive
-        } else {
-            DispatchQueue.main.async {
+        DispatchQueue.main.async {
+            // While another app is in front the target is left alone. It catches up on activation.
+            if NSApp.isActive {
+                self.handleCapsLockKey(capsLockActive ? .capsLock : [])
+            } else {
                 self.isCapsLockOn = capsLockActive
             }
         }
@@ -328,15 +331,33 @@ class KeyboardManager: ObservableObject, KeyboardManagerProtocol {
         objectWillChange.send()
     }
     
+    /// Toggles Caps Lock on the target only.
     func toggleCapsLock() {
-        isCapsLockOn.toggle()
-        // For Caps Lock, we typically want to send the key press regardless of the state
-        sendSpecialKeyToKeyboard(code: KeyboardMapper.SpecialKey.capsLock)
-        AppStatus.isHostCapLockOn = isCapsLockOn
+        guard let index = pressedKeys.firstIndex(of: 255) else { return }
+        var keys = pressedKeys
+        keys[index] = 57
+        kbm.pressKey(keys: keys, modifiers: [])
+        Thread.sleep(forTimeInterval: 0.01) // a target can miss a key held for less than 8 ms
+        kbm.releaseKey(keys: pressedKeys)
+        SerialPortStatus.shared.isCapLockOn.toggle()
         // Query target LED state after a short delay so the target has time to update
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
-            SerialPortManager.shared.getHidInfo()
+            DependencyContainer.shared.resolve(SerialPortManagerProtocol.self).getHidInfo()
         }
+    }
+
+    /// Makes the target's Caps Lock match the Mac's. The key only toggles, so it is pressed only
+    /// if the target reports a different state. If the KVM is not ready, this waits for its first report.
+    func syncTargetCapsLock() {
+        guard AppStatus.activeConnectionProtocol == .kvm else { return }
+        targetCapsLockQuery = SerialPortStatus.shared.$isCapLockOn
+            .dropFirst().first()
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] targetIsOn in
+                guard let self, !self.isPastingText, targetIsOn != self.isCapsLockOn else { return }
+                self.toggleCapsLock()
+            }
+        DependencyContainer.shared.resolve(SerialPortManagerProtocol.self).getHidInfo()
     }
 
     func toggleNumLock() {
@@ -666,29 +687,12 @@ class KeyboardManager: ObservableObject, KeyboardManagerProtocol {
         }
     }
     
-    // Handle caps lock key press
-    private func handleCapsLockKey(_ modifiers: NSEvent.ModifierFlags) {
-        if modifiers.contains(.capsLock) {
-            if !pressedKeys.contains(57) {
-                if let index = pressedKeys.firstIndex(of: 255) {
-                    pressedKeys[index] = 57
-                    kbm.pressKey(keys: pressedKeys, modifiers: [])
-                    pressedKeys[index] = 255
-                    kbm.releaseKey(keys: pressedKeys)
-                }
-                // Query target LED state after a short delay so the target has time to update
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
-                    SerialPortManager.shared.getHidInfo()
-                }
-            }
-            isCapsLockOn = true
-            AppStatus.isHostCapLockOn = true
-        } else {
-            if isCapsLockOn {
-                isCapsLockOn = false
-                AppStatus.isHostCapLockOn = false
-            }
-        }
+    // Handle a change of the Mac's Caps Lock. During a paste the change is left for the next poll.
+    func handleCapsLockKey(_ modifiers: NSEvent.ModifierFlags) {
+        let isOn = modifiers.contains(.capsLock)
+        guard isOn != isCapsLockOn, !isPastingText else { return }
+        isCapsLockOn = isOn
+        syncTargetCapsLock()
     }
     
     // Generic helper to press a modifier key and update its state
@@ -798,6 +802,10 @@ class KeyboardManager: ObservableObject, KeyboardManagerProtocol {
 
     func monitorKeyboardEvents() {
         logger.log(content: "🎯 Starting keyboard event monitoring with layout: \(currentKeyboardLayout.rawValue)")
+
+        NotificationCenter.default.addObserver(forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
+            self?.syncTargetCapsLock()
+        }
         
         NSEvent.addLocalMonitorForEvents(matching: [.flagsChanged]) { event in
             if self.shouldPassThroughEvent(for: event) {
@@ -1225,6 +1233,9 @@ class KeyboardManager: ObservableObject, KeyboardManagerProtocol {
         // Snapshot pressed keys for the background loop; it must not read self.pressedKeys.
         let pressedKeysSnapshot = pressedKeys
 
+        // Caps Lock on the target swaps the case of every letter, so Shift must be swapped too.
+        let targetCapsLock = SerialPortStatus.shared.isCapLockOn
+
         // Release all modifier keys (clears physical key state and toggle flags)
         releaseAllModifierKeys()
 
@@ -1271,7 +1282,8 @@ class KeyboardManager: ObservableObject, KeyboardManagerProtocol {
                 var modifiers = NSEvent.ModifierFlags()
                 if savedCtrl  { modifiers.insert(.control) }
                 if savedAlt   { modifiers.insert(.option) }
-                if savedShift || char.isUppercase || KeyboardManager.SHIFT_KEYS.contains(String(char)) {
+                let needsShift = char.isLetter ? char.isUppercase != targetCapsLock : KeyboardManager.SHIFT_KEYS.contains(String(char))
+                if savedShift || needsShift {
                     modifiers.insert(.shift)
                 }
 

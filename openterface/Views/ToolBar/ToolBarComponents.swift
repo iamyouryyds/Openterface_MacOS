@@ -235,13 +235,12 @@ struct LockIndicatorsView: View {
 
 struct CapsLockIndicatorView: View {
     @ObservedObject var serialPortStatus = SerialPortStatus.shared
-    @ObservedObject var keyboardManager = KeyboardManager.shared
 
     var body: some View {
         LockIndicatorButton(
             title: "CAPS",
-            isOn: serialPortStatus.isCapLockOn || keyboardManager.isCapsLockOn,
-            helpText: serialPortStatus.isCapLockOn || keyboardManager.isCapsLockOn ? String(localized: "Caps Lock is ON – click to toggle target") : String(localized: "Caps Lock is OFF – click to toggle target")
+            isOn: serialPortStatus.isCapLockOn,
+            helpText: serialPortStatus.isCapLockOn ? String(localized: "Caps Lock is ON – click to toggle target") : String(localized: "Caps Lock is OFF – click to toggle target")
         ) {
             KeyboardManager.shared.toggleCapsLock()
         }
