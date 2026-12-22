@@ -109,7 +109,7 @@ final class OverlayManager {
                 let km = KeyboardManager.shared
                 let pm: ParallelManagerProtocol = DependencyContainer.shared.resolve(ParallelManagerProtocol.self)
                 if pm.isMouseInTarget {
-                    km.kbm.releaseKey(keys: [evt.keyCode])
+                    km.kbm.releaseKey(keys: km.pressedKeys)
                     return nil
                 }
                 return evt

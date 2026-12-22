@@ -4,8 +4,28 @@ import AppKit
 // MARK: - Coordinate Helpers
 
 enum MCPCoordinates {
-    static func normalizedToAbsolute(_ value: Double) -> Int {
-        max(0, min(4096, Int((min(max(value, 0.0), 1.0) * 4096.0).rounded())))
+    /// Size of the last screenshot sent to a client. Tool coordinates are pixels in it, which models
+    /// locate more accurately than fractions of the screen.
+    static var screenshotSize = CGSize.zero
+
+    static let outsideScreenshot = MCPCallToolResult(
+        content: [.text("Not executed: coordinates must be pixels inside the last screenshot. Call capture_screen first.")],
+        isError: true
+    )
+
+    /// Converts a screenshot pixel to the 0-4096 range of the absolute mouse.
+    static func point(_ x: Any?, _ y: Any?) -> (x: Int, y: Int)? {
+        guard let x = doubleArg(x), let y = doubleArg(y),
+              CGRect(origin: .zero, size: screenshotSize).contains(CGPoint(x: x, y: y)) else { return nil }
+        return (Int((x / screenshotSize.width * 4096).rounded()), Int((y / screenshotSize.height * 4096).rounded()))
+    }
+
+    /// The requested position, or the last one sent to the target when x/y are omitted.
+    static func target(from arguments: [String: Any]) -> (x: Int, y: Int)? {
+        if doubleArg(arguments["x"]) == nil, doubleArg(arguments["y"]) == nil {
+            return (AIInputRouter.trackedMouseX, AIInputRouter.trackedMouseY)
+        }
+        return point(arguments["x"], arguments["y"])
     }
 
     static func doubleArg(_ value: Any?) -> Double? {
@@ -28,33 +48,27 @@ enum MCPCoordinates {
 final class MCPMoveMouseTool: MCPToolHandler {
     let definition = MCPToolDefinition(
         name: "move_mouse",
-        description: "Move the mouse cursor on the target computer. Coordinates are normalized 0.0-1.0 (top-left origin).",
+        description: "Move the mouse cursor on the target computer. Coordinates are pixels in the last screenshot.",
         inputSchema: MCPInputSchema(
             properties: [
-                "x": AnyCodable(["type": "number", "description": "Normalized X coordinate (0.0 = left, 1.0 = right)"]),
-                "y": AnyCodable(["type": "number", "description": "Normalized Y coordinate (0.0 = top, 1.0 = bottom)"])
+                "x": AnyCodable(["type": "number", "description": "X in pixels of the last screenshot, from its left edge"]),
+                "y": AnyCodable(["type": "number", "description": "Y in pixels of the last screenshot, from its top edge"])
             ],
             required: ["x", "y"]
         )
     )
 
     func execute(arguments: [String: Any]) async -> MCPCallToolResult {
-        guard let nx = MCPCoordinates.doubleArg(arguments["x"]),
-              let ny = MCPCoordinates.doubleArg(arguments["y"]) else {
-            return MCPCallToolResult(content: [.text("Invalid arguments: x and y must be numbers")], isError: true)
-        }
-
-        let absX = MCPCoordinates.normalizedToAbsolute(nx)
-        let absY = MCPCoordinates.normalizedToAbsolute(ny)
+        guard let target = MCPCoordinates.point(arguments["x"], arguments["y"]) else { return MCPCoordinates.outsideScreenshot }
 
         await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
             DispatchQueue.global(qos: .userInitiated).async {
-                AIInputRouter.sendMouseMove(absX: absX, absY: absY)
+                AIInputRouter.sendMouseMove(absX: target.x, absY: target.y)
                 continuation.resume()
             }
         }
 
-        return MCPCallToolResult(content: [.text("Mouse moved to (\(String(format: "%.3f", nx)), \(String(format: "%.3f", ny)))")], isError: nil)
+        return MCPCallToolResult(content: [.text("Mouse moved")], isError: nil)
     }
 }
 
@@ -75,8 +89,8 @@ final class MCPClickTool: MCPToolHandler {
             description: "\(desc) on the target computer at the specified position. If x/y omitted, clicks at current cursor position.",
             inputSchema: MCPInputSchema(
                 properties: [
-                    "x": AnyCodable(["type": "number", "description": "Normalized X coordinate (0.0-1.0). Optional."]),
-                    "y": AnyCodable(["type": "number", "description": "Normalized Y coordinate (0.0-1.0). Optional."])
+                    "x": AnyCodable(["type": "number", "description": "X in pixels of the last screenshot. Optional."]),
+                    "y": AnyCodable(["type": "number", "description": "Y in pixels of the last screenshot. Optional."])
                 ]
             )
         )
@@ -89,17 +103,11 @@ final class MCPClickTool: MCPToolHandler {
     func execute(arguments: [String: Any]) async -> MCPCallToolResult {
         let buttonByte: UInt8 = button == .left ? 0x01 : 0x02
         let name = button == .left ? "left_click" : "right_click"
+        guard let target = MCPCoordinates.target(from: arguments) else { return MCPCoordinates.outsideScreenshot }
 
         await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
             DispatchQueue.global(qos: .userInitiated).async {
-                if let nx = MCPCoordinates.doubleArg(arguments["x"]),
-                   let ny = MCPCoordinates.doubleArg(arguments["y"]) {
-                    let absX = MCPCoordinates.normalizedToAbsolute(nx)
-                    let absY = MCPCoordinates.normalizedToAbsolute(ny)
-                    AIInputRouter.animatedClick(button: buttonByte, absX: absX, absY: absY)
-                } else {
-                    AIInputRouter.animatedClick(button: buttonByte, absX: 2048, absY: 2048)
-                }
+                AIInputRouter.animatedClick(button: buttonByte, absX: target.x, absY: target.y, duration: 0)
                 continuation.resume()
             }
         }
@@ -116,23 +124,18 @@ final class MCPDoubleClickTool: MCPToolHandler {
         description: "Double-click on the target computer at the specified position.",
         inputSchema: MCPInputSchema(
             properties: [
-                "x": AnyCodable(["type": "number", "description": "Normalized X coordinate (0.0-1.0). Optional."]),
-                "y": AnyCodable(["type": "number", "description": "Normalized Y coordinate (0.0-1.0). Optional."])
+                "x": AnyCodable(["type": "number", "description": "X in pixels of the last screenshot. Optional."]),
+                "y": AnyCodable(["type": "number", "description": "Y in pixels of the last screenshot. Optional."])
             ]
         )
     )
 
     func execute(arguments: [String: Any]) async -> MCPCallToolResult {
+        guard let target = MCPCoordinates.target(from: arguments) else { return MCPCoordinates.outsideScreenshot }
+
         await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
             DispatchQueue.global(qos: .userInitiated).async {
-                if let nx = MCPCoordinates.doubleArg(arguments["x"]),
-                   let ny = MCPCoordinates.doubleArg(arguments["y"]) {
-                    let absX = MCPCoordinates.normalizedToAbsolute(nx)
-                    let absY = MCPCoordinates.normalizedToAbsolute(ny)
-                    AIInputRouter.animatedClick(button: 0x01, absX: absX, absY: absY, isDoubleClick: true)
-                } else {
-                    AIInputRouter.animatedClick(button: 0x01, absX: 2048, absY: 2048, isDoubleClick: true)
-                }
+                AIInputRouter.animatedClick(button: 0x01, absX: target.x, absY: target.y, isDoubleClick: true, duration: 0)
                 continuation.resume()
             }
         }
@@ -146,39 +149,30 @@ final class MCPDoubleClickTool: MCPToolHandler {
 final class MCPDragTool: MCPToolHandler {
     let definition = MCPToolDefinition(
         name: "drag",
-        description: "Drag from one position to another on the target computer (left button held). All coordinates normalized 0.0-1.0.",
+        description: "Drag from one position to another on the target computer (left button held). Coordinates are pixels in the last screenshot.",
         inputSchema: MCPInputSchema(
             properties: [
-                "start_x": AnyCodable(["type": "number", "description": "Start X (0.0-1.0)"]),
-                "start_y": AnyCodable(["type": "number", "description": "Start Y (0.0-1.0)"]),
-                "end_x": AnyCodable(["type": "number", "description": "End X (0.0-1.0)"]),
-                "end_y": AnyCodable(["type": "number", "description": "End Y (0.0-1.0)"])
+                "start_x": AnyCodable(["type": "number", "description": "Start X in pixels"]),
+                "start_y": AnyCodable(["type": "number", "description": "Start Y in pixels"]),
+                "end_x": AnyCodable(["type": "number", "description": "End X in pixels"]),
+                "end_y": AnyCodable(["type": "number", "description": "End Y in pixels"])
             ],
             required: ["start_x", "start_y", "end_x", "end_y"]
         )
     )
 
     func execute(arguments: [String: Any]) async -> MCPCallToolResult {
-        guard let sx = MCPCoordinates.doubleArg(arguments["start_x"]),
-              let sy = MCPCoordinates.doubleArg(arguments["start_y"]),
-              let ex = MCPCoordinates.doubleArg(arguments["end_x"]),
-              let ey = MCPCoordinates.doubleArg(arguments["end_y"]) else {
-            return MCPCallToolResult(content: [.text("Invalid arguments: start_x, start_y, end_x, end_y required")], isError: true)
-        }
-
-        let startAbsX = MCPCoordinates.normalizedToAbsolute(sx)
-        let startAbsY = MCPCoordinates.normalizedToAbsolute(sy)
-        let endAbsX = MCPCoordinates.normalizedToAbsolute(ex)
-        let endAbsY = MCPCoordinates.normalizedToAbsolute(ey)
+        guard let start = MCPCoordinates.point(arguments["start_x"], arguments["start_y"]),
+              let end = MCPCoordinates.point(arguments["end_x"], arguments["end_y"]) else { return MCPCoordinates.outsideScreenshot }
 
         await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
             DispatchQueue.global(qos: .userInitiated).async {
-                AIInputRouter.animatedDrag(button: 0x01, startAbsX: startAbsX, startAbsY: startAbsY, endAbsX: endAbsX, endAbsY: endAbsY)
+                AIInputRouter.animatedDrag(button: 0x01, startAbsX: start.x, startAbsY: start.y, endAbsX: end.x, endAbsY: end.y, duration: 0.3)
                 continuation.resume()
             }
         }
 
-        return MCPCallToolResult(content: [.text("Drag from (\(String(format: "%.3f", sx)), \(String(format: "%.3f", sy))) to (\(String(format: "%.3f", ex)), \(String(format: "%.3f", ey)))")], isError: nil)
+        return MCPCallToolResult(content: [.text("drag executed")], isError: nil)
     }
 }
 
@@ -191,8 +185,8 @@ final class MCPScrollTool: MCPToolHandler {
         inputSchema: MCPInputSchema(
             properties: [
                 "amount": AnyCodable(["type": "integer", "description": "Scroll amount (positive = up, negative = down)"]),
-                "x": AnyCodable(["type": "number", "description": "Normalized X position to scroll at (optional)"]),
-                "y": AnyCodable(["type": "number", "description": "Normalized Y position to scroll at (optional)"])
+                "x": AnyCodable(["type": "number", "description": "X to scroll at, in pixels of the last screenshot. Optional."]),
+                "y": AnyCodable(["type": "number", "description": "Y to scroll at, in pixels of the last screenshot. Optional."])
             ],
             required: ["amount"]
         )
@@ -203,18 +197,14 @@ final class MCPScrollTool: MCPToolHandler {
             return MCPCallToolResult(content: [.text("Invalid arguments: amount (integer) required")], isError: true)
         }
 
+        guard let target = MCPCoordinates.target(from: arguments) else { return MCPCoordinates.outsideScreenshot }
+
         let clampedAmount = max(-127, min(127, amount))
 
         await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
             DispatchQueue.global(qos: .userInitiated).async {
-                var absX = 2048
-                var absY = 2048
-                if let nx = MCPCoordinates.doubleArg(arguments["x"]),
-                   let ny = MCPCoordinates.doubleArg(arguments["y"]) {
-                    absX = MCPCoordinates.normalizedToAbsolute(nx)
-                    absY = MCPCoordinates.normalizedToAbsolute(ny)
-                }
-                HostManager.shared.handleAbsoluteMouseAction(x: absX, y: absY, mouseEvent: 0x00, wheelMovement: clampedAmount)
+                AIInputRouter.sendMouseMove(absX: target.x, absY: target.y)
+                HostManager.shared.handleAbsoluteMouseAction(x: target.x, y: target.y, mouseEvent: 0x00, wheelMovement: clampedAmount)
                 continuation.resume()
             }
         }

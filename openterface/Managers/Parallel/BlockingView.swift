@@ -280,9 +280,7 @@ final class BlockingView: NSView {
                     km.kbm.pressKey(keys: [keyCode], modifiers: newFlags)
                 }
             } else if !newFlags.contains(flag) && oldFlags.contains(flag) {
-                if let keyCode = km.kbm.fromSpecialKeyToKeyCode(code: KeyboardMapper.SpecialKey(rawValue: special.rawValue)!) {
-                    km.kbm.releaseKey(keys: [keyCode])
-                }
+                km.kbm.releaseKey(keys: km.pressedKeys)
             }
         }
 
@@ -298,9 +296,7 @@ final class BlockingView: NSView {
                     KeyboardManager.shared.kbm.pressKey(keys: [keyCode], modifiers: newFlags)
                 }
             } else if !newFlags.contains(.capsLock) && oldFlags.contains(.capsLock) {
-                if let keyCode = KeyboardManager.shared.kbm.fromSpecialKeyToKeyCode(code: .capsLock) {
-                    KeyboardManager.shared.kbm.releaseKey(keys: [keyCode])
-                }
+                KeyboardManager.shared.kbm.releaseKey(keys: KeyboardManager.shared.pressedKeys)
             }
         }
 
@@ -337,8 +333,7 @@ final class BlockingView: NSView {
         if !pm.isMouseInTarget { return }
 
         let km = KeyboardManager.shared
-        let keyCode = event.keyCode
-        km.kbm.releaseKey(keys: [keyCode])
+        km.kbm.releaseKey(keys: km.pressedKeys)
     }
 
 }

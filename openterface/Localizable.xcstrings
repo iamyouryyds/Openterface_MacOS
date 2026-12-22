@@ -501,16 +501,6 @@
         }
       }
     },
-    "Add this to your MCP client config (e.g. Claude Desktop):" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "将以下内容添加到 MCP 客户端配置中（例如 Claude Desktop）："
-          }
-        }
-      }
-    },
     "Advanced & Debug" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1867,6 +1857,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "连接"
+          }
+        }
+      }
+    },
+    "Connect AI Clients" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "接入 AI 客户端"
           }
         }
       }
@@ -3606,7 +3606,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已失败"
+            "value" : "失败"
           }
         }
       }
@@ -3786,7 +3786,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "固件刷写成功完成！"
+            "value" : "固件刷写成功！"
           }
         }
       }
@@ -3826,7 +3826,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "固件更新成功完成！\n\n为确保新固件生效，请：\n• 拔下设备上的所有线缆\n• 等待 5 秒\n• 重新连接所有线缆\n\n应用即将关闭。"
+            "value" : "固件更新成功！\n\n为确保新固件生效，请：\n• 拔下设备上的所有线缆\n• 等待 5 秒\n• 重新连接所有线缆\n\n应用即将关闭。"
           }
         }
       }
@@ -3856,7 +3856,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "固件更新进行中"
+            "value" : "正在更新固件"
           }
         }
       }
@@ -4531,6 +4531,26 @@
         }
       }
     },
+    "Input Method Switched" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "输入法已切换"
+          }
+        }
+      }
+    },
+    "Input method switched to %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "输入法已切换为 %@"
+          }
+        }
+      }
+    },
     "Input Resolution: %@x%@\n" : {
       "localizations" : {
         "zh-Hans" : {
@@ -5076,7 +5096,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "低性能目标"
+            "value" : "低性能目标机"
           }
         }
       }
@@ -6041,6 +6061,16 @@
         }
       }
     },
+    "Openterface KVM has been automatically added to the accessibility list in System Preferences.\n\nTo complete the setup:\n1. A system dialog should have appeared asking for permission\n2. If not, you can manually enable it in System Preferences > Privacy & Security > Accessibility\n3. Find \"Openterface\" in the list and ensure it's checked\n\nThis allows the app to:\n• Control mouse movements via HID interface\n• Provide more precise relative mouse control\n\nYou may need to restart the app after granting permissions." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Openterface KVM 已自动添加到“系统设置”的辅助功能列表中。\n\n完成设置：\n1. 系统应已弹出请求权限的对话框\n2. 如果没有弹出，可在“系统设置” > “隐私与安全性” > “辅助功能”中手动启用\n3. 在列表中找到“Openterface”，确保已打开\n\n此权限用于：\n• 通过 HID 接口控制鼠标移动\n• 提供更精确的相对鼠标控制\n\n授予权限后可能需要重启应用。"
+          }
+        }
+      }
+    },
     "Openterface KVM Settings" : {
       "localizations" : {
         "zh-Hans" : {
@@ -6726,7 +6756,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "重新运行提示"
+            "value" : "重新运行提示词"
           }
         }
       }
@@ -7586,7 +7616,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "屏幕捕获尺寸"
+            "value" : "截图尺寸"
           }
         }
       }
@@ -7667,6 +7697,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "选择一种模式：聊天、智能体、规划或引导"
+          }
+        }
+      }
+    },
+    "Select firmware file (.hex or .bin)" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择固件文件（.hex 或 .bin）"
           }
         }
       }
@@ -8057,6 +8097,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在显示当前目标系统的宏 — 点击显示全部"
+          }
+        }
+      }
+    },
+    "Shows the setup script in Finder. Double-click it to add Openterface to Claude Code, Codex and Claude Desktop on this Mac. For other MCP clients, use this config:" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在访达中显示接入脚本，双击即可将 Openterface 接入本机的 Claude Code、Codex 和 Claude Desktop。其他 MCP 客户端请使用以下配置："
           }
         }
       }
@@ -8466,7 +8516,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "切换"
+            "value" : "切换开关"
           }
         }
       }
@@ -8596,7 +8646,17 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "目标机连接："
+            "value" : "目标机已连接："
+          }
+        }
+      }
+    },
+    "Target device is outputting: %@Hz\n\nApple's AVFoundation does not support this device's %@Hz compressed video format.\nThe maximum supported frame rate is %lldHz.\n\nThe system will automatically limit capture to %lldHz.\n\nHow to fix:\nPlease lower the target device's output frame rate to %lldHz or below:\n\n1. Open the target computer's display settings\n2. Change the refresh rate to %lldHz or lower\n3. Openterface will automatically adapt to the new frame rate\n\nNote: The Openterface device is functioning correctly. This limitation\nis due to compatibility between the device's video compression and\nmacOS's AVFoundation framework." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目标机当前输出：%1$@Hz\n\nApple 的 AVFoundation 不支持此设备的 %2$@Hz 压缩视频格式。\n支持的最高帧率为 %3$lldHz。\n\n系统会自动将采集帧率限制为 %4$lldHz。\n\n解决方法：\n请将目标机的输出帧率降低到 %5$lldHz 或以下：\n\n1. 打开目标机的显示设置\n2. 将刷新率改为 %6$lldHz 或更低\n3. Openterface 会自动适应新的帧率\n\n注意：Openterface 设备工作正常。此限制源于设备的视频压缩格式\n与 macOS 的 AVFoundation 框架之间的兼容性。"
           }
         }
       }
@@ -8666,7 +8726,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "目标输出："
+            "value" : "目标机输出："
           }
         }
       }
@@ -9836,7 +9896,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "你"
+            "value" : "您"
           }
         }
       }
@@ -10226,7 +10286,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "⚠️ 输入 %1$lldHz 超过硬件上限（%2$lldHz）。请将目标显示器设置为 ≤%2$lldHz 以获得清晰画面。"
+            "value" : "⚠️ 输入 %1$lldHz 超过硬件上限（%2$lldHz）。请将目标机的显示刷新率设为不超过 %3$lldHz，以获得清晰画面。"
           }
         }
       }
@@ -10236,7 +10296,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "⚠️ 目标帧率过高"
+            "value" : "⚠️ 目标机帧率过高"
           }
         }
       }
@@ -10257,6 +10317,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "✅ 已授予辅助功能权限。\n\n基于 HID 的相对鼠标控制可用。"
+          }
+        }
+      }
+    },
+    "❌ Accessibility permissions are not granted.\n\nHID-based relative mouse control requires these permissions.\n\nWould you like to automatically request these permissions?\nThis will add Openterface to the accessibility list and show the system permission dialog." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "❌ 尚未授予辅助功能权限。\n\n基于 HID 的相对鼠标控制需要此权限。\n\n是否自动请求此权限？\n这会将 Openterface 添加到辅助功能列表，并显示系统权限对话框。"
           }
         }
       }
@@ -10316,7 +10386,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "🐢 低性能目标 (30 Hz, 9600)"
+            "value" : "🐢 低性能目标机 (30 Hz, 9600)"
           }
         }
       }
@@ -10326,7 +10396,27 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "🐢 低性能目标 (30 Hz, 9600) ✓"
+            "value" : "🐢 低性能目标机 (30 Hz, 9600) ✓"
+          }
+        }
+      }
+    },
+    "📁 Log Files to Attach" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "📁 需要附加的日志文件"
+          }
+        }
+      }
+    },
+    "📎 Files to attach to your email:" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "📎 请将以下文件附加到邮件："
           }
         }
       }

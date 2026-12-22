@@ -1521,8 +1521,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             guard let self = self else { return }
             func postNotification() {
                 let content = UNMutableNotificationContent()
-                content.title = "Input Method Switched"
-                content.body = "Input method switched to \(friendlyName)"
+                content.title = String(localized: "Input Method Switched")
+                content.body = String(localized: "Input method switched to \(friendlyName)")
                 content.sound = UNNotificationSound.default
 
                 // Deliver immediately

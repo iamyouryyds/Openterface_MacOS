@@ -57,6 +57,15 @@ final class ParallelState: NSObject, ObservableObject {
 }
 
 @main
+enum OpenterfaceMain {
+    @MainActor static func main() {
+        if CommandLine.arguments.contains("--mcp-stdio") {
+            MCPStdioBridge.run()
+        }
+        openterfaceApp.main()
+    }
+}
+
 struct openterfaceApp: App {
     
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate

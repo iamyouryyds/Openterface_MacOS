@@ -278,11 +278,11 @@ struct ToolbarContentView: ToolbarContent {
                     : """
                     KeyBoard: \(
                         isKeyboardConnected == true ? String(localized: "Connected") :
-                        isKeyboardConnected == false ? String(localized: "Not found") : "Unknown"
+                        isKeyboardConnected == false ? String(localized: "Not found") : String(localized: "Unknown")
                     )
                     Mouse: \(
                         isMouseConnected == true ? String(localized: "Connected") :
-                        isMouseConnected == false ? String(localized: "Not found") : "Unknown"
+                        isMouseConnected == false ? String(localized: "Not found") : String(localized: "Unknown")
                     )
 
                     Click to view USB device details

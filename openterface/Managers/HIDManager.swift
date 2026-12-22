@@ -39,6 +39,9 @@ class HIDManager: ObservableObject, HIDManagerProtocol {
     @Published var device: IOHIDDevice?
     @Published var isOpen: Bool = false
     
+    /// The chip answers a read with the register addressed last, so a request and its response must not interleave
+    /// with those of another thread. Recursive because a locked request sends through the locked sendHIDReport.
+    private let reportLock = NSRecursiveLock()
     private var timer: DispatchSourceTimer?
     private let queue = DispatchQueue(label: "com.openterface.hidCommunicator", qos: .background)
     
@@ -159,6 +162,8 @@ class HIDManager: ObservableObject, HIDManagerProtocol {
 
     // Send data to HID device
     func sendHIDReport(report: [UInt8]) {
+        reportLock.lock()
+        defer { reportLock.unlock() }
         guard let device = self.device else { return }
         var report = report
         _ = report.map { String(format: "%02X", $0) }.joined(separator: " ")
@@ -170,6 +175,8 @@ class HIDManager: ObservableObject, HIDManagerProtocol {
     }
     
     func sendAndReadHIDReport(_ report: [UInt8]) -> [UInt8]? {
+        reportLock.lock()
+        defer { reportLock.unlock() }
         self.sendHIDReport(report: report)
         Thread.sleep(forTimeInterval: 0.001) // 1ms delay
         return readHIDReport()
@@ -224,8 +231,7 @@ class HIDManager: ObservableObject, HIDManagerProtocol {
             return SDCardDirection.unknown
         }
         let report = generateHIDReport(address: hidRegisters.softwareSwitchStatus)
-        self.sendHIDReport(report: report)
-        if let report = self.readHIDReport() {
+        if let report = self.sendAndReadHIDReport(report) {
             if report[3] == 0 { // to host
                 return SDCardDirection.host
             } else {
@@ -238,9 +244,7 @@ class HIDManager: ObservableObject, HIDManagerProtocol {
     func getSwitchStatus() -> Bool {
         // Command: 0xB5 0xDF to check switch/USB routing status
         // Report format: [0xB5, 0xDF, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00]
-        self.sendHIDReport(report: [0xB5, 0xDF, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00])
-        
-        if let report = self.readHIDReport() {
+        if let report = self.sendAndReadHIDReport([0xB5, 0xDF, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00]) {
             if report[3] == 0 { // to host
                 AppStatus.isHardwareSwitchOn = false
                 return false
@@ -262,9 +266,8 @@ class HIDManager: ObservableObject, HIDManagerProtocol {
         }
         
         let hdmiStatusReport = generateHIDReport(address: hidRegisters.hdmiConnectionStatus)
-        self.sendHIDReport(report: hdmiStatusReport)
         
-        if let report = self.readHIDReport() {
+        if let report = self.sendAndReadHIDReport(hdmiStatusReport) {
             let statusByte = report[3]
 //            _ = String(statusByte, radix: 2).padLeft(toLength: 8, withPad: "0")
             
@@ -861,6 +864,9 @@ class HIDManager: ObservableObject, HIDManagerProtocol {
         var currentAddress = address
         
         while remainingLength > 0 {
+            reportLock.lock()
+            defer { reportLock.unlock() }
+
             // Determine how many bytes to read in this iteration (up to 5)
             let bytesToRead = min(remainingLength, maxBytesPerRead)
             
@@ -918,6 +924,8 @@ class HIDManager: ObservableObject, HIDManagerProtocol {
     /// - Parameter report: The report data to send
     /// - Returns: True if successful, false otherwise
     func sendHIDFeatureReport(report: [UInt8]) -> Bool {
+        reportLock.lock()
+        defer { reportLock.unlock() }
         guard let device = self.device else {
             print("Cannot send feature report - no HID device is currently connected")
             return false

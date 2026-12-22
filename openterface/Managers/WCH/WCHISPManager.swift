@@ -82,7 +82,7 @@ class WCHISPManager: ObservableObject {
     func selectFirmwareFile() {
         let panel = NSOpenPanel()
         panel.allowedContentTypes = [] // allow all
-        panel.message = "Select firmware file (.hex or .bin)"
+        panel.message = String(localized: "Select firmware file (.hex or .bin)")
         panel.allowsMultipleSelection = false
         if panel.runModal() == .OK {
             selectedFirmwareURL = panel.url

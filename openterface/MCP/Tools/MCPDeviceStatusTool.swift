@@ -10,11 +10,12 @@ final class MCPDeviceStatusTool: MCPToolHandler {
     )
 
     func execute(arguments: [String: Any]) async -> MCPCallToolResult {
+        _ = await MCPToolRegistry.queryTargetInput()
         let status: [String: Any] = await MainActor.run {
             var result: [String: Any] = [:]
 
             result["hdmi_connected"] = AppStatus.isHDMIConnected
-            result["target_connected"] = AppStatus.isTargetConnected
+            result["target_connected"] = SerialPortStatus.shared.isTargetConnected
             result["keyboard_connected"] = SerialPortStatus.shared.isKeyboardConnected
             result["mouse_connected"] = SerialPortStatus.shared.isMouseConnected
             result["active_protocol"] = AppStatus.activeConnectionProtocol.rawValue

@@ -1,0 +1,388 @@
+import ORSSerial
+import XCTest
+@testable import openterface
+
+final class MCPKeyChordTests: XCTestCase {
+    func testSingleKeyIsCaseInsensitive() throws {
+        XCTAssertEqual(try MCPKeyChord.parse("<Enter>"), [["<ENTER>"]])
+        XCTAssertEqual(try MCPKeyChord.parse("<f5>"), [["<F5>"]])
+    }
+
+    func testCombinationHoldsModifiersAroundKey() throws {
+        XCTAssertEqual(try MCPKeyChord.parse("<Ctrl+C>"), [["<CTRL>", "c", "</CTRL>"]])
+        XCTAssertEqual(try MCPKeyChord.parse("<Win+R>"), [["<CMD>", "r", "</CMD>"]])
+        XCTAssertEqual(try MCPKeyChord.parse("<Ctrl+Shift+Escape>"),
+                       [["<CTRL>", "<SHIFT>", "<ESC>", "</SHIFT>", "</CTRL>"]])
+    }
+
+    func testWhitespaceSeparatesChordsAndIsNotTyped() throws {
+        XCTAssertEqual(try MCPKeyChord.parse("<Ctrl+A>  <Delete>"),
+                       [["<CTRL>", "a", "</CTRL>"], ["<DEL>"]])
+    }
+
+    func testDocumentedKeyNamesMapToEngineNames() throws {
+        XCTAssertEqual(try MCPKeyChord.parse("<Return> <Backspace> <PageUp> <PageDown>"),
+                       [["<ENTER>"], ["<BACK>"], ["<PGUP>"], ["<PGDN>"]])
+    }
+
+    func testInputTheEngineCannotSendIsRejected() {
+        for keys in ["<Foo>", "<Ctrl+Foo>", "<Foo+C>", "<Ctrl+->", "<Win>", "<Ctrl+Alt>", "<Ctrl+>", "<>",
+                     "hello", "<Enter> ls", "<Ctrl+C", "", "  "] {
+            XCTAssertThrowsError(try MCPKeyChord.parse(keys), keys)
+        }
+    }
+}
+
+final class MCPMouseTargetTests: XCTestCase {
+    override func setUp() {
+        super.setUp()
+        MCPCoordinates.screenshotSize = CGSize(width: 1920, height: 1080)
+    }
+
+    func testOmittedCoordinatesUseLastCursorPosition() {
+        AIInputRouter.trackedMouseX = 1000
+        AIInputRouter.trackedMouseY = 500
+        let target = MCPCoordinates.target(from: [:])
+        XCTAssertEqual(target?.x, 1000)
+        XCTAssertEqual(target?.y, 500)
+    }
+
+    func testCoordinatesArePixelsOfTheLastScreenshot() {
+        let target = MCPCoordinates.target(from: ["x": 480, "y": 540])
+        XCTAssertEqual(target?.x, 1024)
+        XCTAssertEqual(target?.y, 2048)
+    }
+
+    func testCoordinatesOutsideTheScreenshotAreRejected() async {
+        XCTAssertNil(MCPCoordinates.target(from: ["x": 1920, "y": 10]))
+        XCTAssertNil(MCPCoordinates.target(from: ["x": -1, "y": 10]))
+        XCTAssertNil(MCPCoordinates.target(from: ["x": 10]))
+        MCPCoordinates.screenshotSize = .zero
+        let result = await MCPClickTool(button: .left).execute(arguments: ["x": 10, "y": 10])
+        XCTAssertEqual(result.isError, true)
+    }
+
+    func testClickDoesNotWaitForAnAnimation() async {
+        AIInputRouter.trackedMouseX = 0
+        let start = Date()
+        _ = await MCPClickTool(button: .left).execute(arguments: ["x": 960, "y": 540])
+        XCTAssertLessThan(Date().timeIntervalSince(start), 0.5)
+        XCTAssertEqual(AIInputRouter.trackedMouseX, 2048)
+    }
+
+    func testScrollPositionBecomesLastCursorPosition() async {
+        AIInputRouter.trackedMouseX = 1000
+        AIInputRouter.trackedMouseY = 500
+        _ = await MCPScrollTool().execute(arguments: ["amount": 0, "x": 480, "y": 540])
+        let target = MCPCoordinates.target(from: [:])
+        XCTAssertEqual(target?.x, 1024)
+        XCTAssertEqual(target?.y, 2048)
+    }
+}
+
+final class MCPToolTests: XCTestCase {
+    private final class ProbeTool: MCPToolHandler {
+        let definition: MCPToolDefinition
+        private(set) var ran = false
+        private let onRun: ([String: Any]) -> MCPCallToolResult
+
+        init(name: String, onRun: @escaping ([String: Any]) -> MCPCallToolResult = { _ in MCPCallToolResult(content: [], isError: nil) }) {
+            definition = MCPToolDefinition(name: name, description: "", inputSchema: MCPInputSchema())
+            self.onRun = onRun
+        }
+
+        func execute(arguments: [String: Any]) async -> MCPCallToolResult {
+            ran = true
+            return onRun(arguments)
+        }
+    }
+
+    private func call(_ name: String, targetInputReady: Bool) async -> (ran: Bool, isError: Bool) {
+        let registry = MCPToolRegistry(isTargetInputReady: { targetInputReady })
+        let tool = ProbeTool(name: name)
+        registry.register(tool)
+        let result = await registry.callTool(name: name, arguments: [:])
+        return (tool.ran, result.isError ?? false)
+    }
+
+    func testInputToolsFailInsteadOfRunningWhileTargetUSBIsDisconnected() async {
+        for name in ["move_mouse", "left_click", "right_click", "double_click", "drag", "scroll", "type_text", "press_key",
+                     "set_clipboard_text", "run_actions"] {
+            let outcome = await call(name, targetInputReady: false)
+            XCTAssertFalse(outcome.ran, name)
+            XCTAssertTrue(outcome.isError, name)
+        }
+    }
+
+    func testInputToolsRunWhileTargetUSBIsConnected() async {
+        let outcome = await call("left_click", targetInputReady: true)
+        XCTAssertTrue(outcome.ran)
+        XCTAssertFalse(outcome.isError)
+    }
+
+    func testScreenToolsRunWithoutTargetUSB() async {
+        let outcome = await call("capture_screen", targetInputReady: false)
+        XCTAssertTrue(outcome.ran)
+    }
+
+    /// Runs `actions` against tools that only log their call; `press_key` fails when asked to press "bad".
+    private func runActions(_ actions: [[String: Any]]) async -> (log: [String], result: MCPCallToolResult) {
+        let registry = MCPToolRegistry(isTargetInputReady: { true })
+        var log: [String] = []
+        for name in ["left_click", "type_text", "press_key", "firmware_upgrade", "capture_screen"] {
+            registry.register(ProbeTool(name: name) { arguments in
+                log.append("\(name) \(arguments["text"] ?? arguments["keys"] ?? arguments["x"] ?? "")")
+                let failed = arguments["keys"] as? String == "bad"
+                return MCPCallToolResult(content: [.text(name)], isError: failed ? true : nil)
+            })
+        }
+        registry.register(MCPRunActionsTool(registry: registry))
+        let result = await registry.callTool(name: "run_actions", arguments: ["actions": actions])
+        return (log, result)
+    }
+
+    func testActionsRunInOrderAndEndWithAScreenshot() async {
+        let (log, result) = await runActions([
+            ["tool": "left_click", "x": 5, "y": 6], ["tool": "wait", "ms": 1], ["tool": "type_text", "text": "hi"]
+        ])
+        XCTAssertEqual(log, ["left_click 5", "type_text hi", "capture_screen "])
+        XCTAssertNil(result.isError)
+    }
+
+    func testActionsStopAtTheFirstFailure() async {
+        let (log, result) = await runActions([["tool": "press_key", "keys": "bad"], ["tool": "type_text", "text": "hi"]])
+        XCTAssertEqual(log, ["press_key bad"])
+        XCTAssertEqual(result.isError, true)
+    }
+
+    func testActionsOtherThanInputAreRejectedBeforeAnythingRuns() async {
+        let (log, result) = await runActions([["tool": "type_text", "text": "hi"], ["tool": "firmware_upgrade"]])
+        XCTAssertEqual(log, [])
+        XCTAssertEqual(result.isError, true)
+    }
+
+    func testClipboardTextIsTypedAsASCIIEscapes() {
+        XCTAssertEqual(MCPSetClipboardTextTool.escapedLines("a\\b\t'中'\n😀"), [#"a\\b\t'\u4e2d'\r\n\ud83d\ude00"#])
+        XCTAssertEqual(MCPSetClipboardTextTool.escapedLines("a\r\nb"), [#"a\r\nb"#])
+    }
+
+    func testLongClipboardTextIsSplitBetweenEscapes() {
+        let lines = MCPSetClipboardTextTool.escapedLines(String(repeating: "中", count: 100))
+        XCTAssertGreaterThan(lines.count, 1)
+        XCTAssertTrue(lines.allSatisfy { $0.count <= 240 && $0.count % 6 == 0 })
+        XCTAssertEqual(lines.joined(), String(repeating: #"\u4e2d"#, count: 100))
+    }
+
+    func testTextTheKeyboardCannotTypeIsRejected() {
+        XCTAssertNil(MCPTypeTextTool.untypable(in: "ls -l | grep \"a\"\n\t~"))
+        XCTAssertEqual(MCPTypeTextTool.untypable(in: "echo 你好"), "你")
+    }
+
+    func testScreenshotIsJPEGAtFullFrameResolution() throws {
+        let context = try XCTUnwrap(CGContext(data: nil, width: 640, height: 360, bitsPerComponent: 8, bytesPerRow: 0,
+                                              space: CGColorSpaceCreateDeviceRGB(),
+                                              bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        let frame = NSImage(cgImage: try XCTUnwrap(context.makeImage()), size: NSSize(width: 640, height: 360))
+
+        let data = try XCTUnwrap(MCPCaptureScreenTool.jpeg(from: frame))
+
+        XCTAssertEqual(Array(data.prefix(2)), [0xFF, 0xD8])
+        let decoded = try XCTUnwrap(NSBitmapImageRep(data: data))
+        XCTAssertEqual(decoded.pixelsWide, 640)
+        XCTAssertEqual(decoded.pixelsHigh, 360)
+    }
+}
+
+final class MCPStdioBridgeTests: XCTestCase {
+    private struct Sent: Equatable {
+        let method: String
+        let sessionId: String?
+    }
+
+    private var sent: [Sent] = []
+
+    private let toolCall = #"{"jsonrpc":"2.0","id":7,"method":"tools/call","params":{"name":"capture_screen"}}"#
+
+    /// A bridge whose app side answers `initialize` with session s1, s2, … and other requests with `reply`.
+    private func makeBridge(reply: @escaping (_ sessionId: String?) throws -> (status: Int, body: String)) -> MCPStdioBridge {
+        MCPStdioBridge { [unowned self] body, sessionId in
+            let method = try XCTUnwrap(self.json(body)["method"] as? String)
+            self.sent.append(Sent(method: method, sessionId: sessionId))
+            if method == "initialize" {
+                let count = self.sent.filter { $0.method == "initialize" }.count
+                return (200, "s\(count)", Data("{}".utf8))
+            }
+            let (status, text) = try reply(sessionId)
+            return (status, nil, Data(text.utf8))
+        }
+    }
+
+    private func json(_ data: Data?) throws -> [String: Any] {
+        try XCTUnwrap(JSONSerialization.jsonObject(with: XCTUnwrap(data)) as? [String: Any])
+    }
+
+    private func errorText(_ data: Data?) throws -> String {
+        let response = try json(data)
+        XCTAssertEqual(response["id"] as? Int, 7)
+        let result = try XCTUnwrap(response["result"] as? [String: Any])
+        XCTAssertEqual(result["isError"] as? Bool, true)
+        let content = try XCTUnwrap(result["content"] as? [[String: Any]])
+        return try XCTUnwrap(content.first?["text"] as? String)
+    }
+
+    func testInitializeAndToolListWorkWhileAppIsNotRunning() throws {
+        let bridge = MCPStdioBridge { _, _ in throw URLError(.cannotConnectToHost) }
+
+        let initialize = #"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"t","version":"1"}}}"#
+        let initialized = try json(bridge.response(to: Data(initialize.utf8)))
+        XCTAssertNotNil((initialized["result"] as? [String: Any])?["serverInfo"])
+        XCTAssertNil(initialized["_sessionId"])
+
+        let list = try json(bridge.response(to: Data(#"{"jsonrpc":"2.0","id":2,"method":"tools/list"}"#.utf8)))
+        let tools = try XCTUnwrap((list["result"] as? [String: Any])?["tools"] as? [[String: Any]])
+        XCTAssertTrue(tools.contains { $0["name"] as? String == "capture_screen" })
+    }
+
+    func testNotificationGetsNoResponse() {
+        let bridge = MCPStdioBridge { _, _ in throw URLError(.cannotConnectToHost) }
+        XCTAssertNil(bridge.response(to: Data(#"{"jsonrpc":"2.0","method":"notifications/initialized"}"#.utf8)))
+    }
+
+    func testToolCallsShareOneAppSession() throws {
+        let bridge = makeBridge { _ in (200, #"{"id":7,"result":{"ok":true}}"#) }
+
+        _ = bridge.response(to: Data(toolCall.utf8))
+        let response = try json(bridge.response(to: Data(toolCall.utf8)))
+
+        XCTAssertEqual((response["result"] as? [String: Any])?["ok"] as? Bool, true)
+        XCTAssertEqual(sent, [Sent(method: "initialize", sessionId: nil),
+                              Sent(method: "tools/call", sessionId: "s1"),
+                              Sent(method: "tools/call", sessionId: "s1")])
+    }
+
+    func testExpiredSessionIsRenewedAndCallRetried() throws {
+        let bridge = makeBridge { sessionId in
+            sessionId == "s1" ? (404, "{}") : (200, #"{"id":7,"result":{"ok":true}}"#)
+        }
+
+        let response = try json(bridge.response(to: Data(toolCall.utf8)))
+
+        XCTAssertEqual((response["result"] as? [String: Any])?["ok"] as? Bool, true)
+        XCTAssertEqual(sent.last, Sent(method: "tools/call", sessionId: "s2"))
+    }
+
+    func testToolCallWhileAppIsNotRunningTellsUserToOpenIt() throws {
+        let bridge = MCPStdioBridge { _, _ in throw URLError(.cannotConnectToHost) }
+        XCTAssertTrue(try errorText(bridge.response(to: Data(toolCall.utf8))).contains("Openterface"))
+    }
+
+    func testRejectedRequestReportsStatus() throws {
+        let bridge = makeBridge { _ in (401, #"{"error":"Unauthorized"}"#) }
+        XCTAssertTrue(try errorText(bridge.response(to: Data(toolCall.utf8))).contains("401"))
+    }
+}
+
+final class KeyReleaseTests: XCTestCase {
+    private final class RecordingSerialPort: SerialPortManagerProtocol {
+        var reports: [[UInt8]] = []
+        func sendAsyncCommand(command: [UInt8], force: Bool) { reports.append(command) }
+
+        var isDeviceReady = true
+        var baudrate = 0
+        var serialPort: ORSSerialPort?
+        var lastSerialDate: Date?
+        func tryOpenSerialPort(priorityBaudrate: Int?) {}
+        func tryOpenSerialPortForCH32V208() {}
+        func tryOpenSerialPortForCH32V208Sync(timeout: TimeInterval) -> Bool { false }
+        func closeSerialPort() {}
+        func openSerialPort(baudrate: Int) {}
+        func pauseConnectionAttempts() {}
+        func resumeConnectionAttempts() {}
+        func getChipParameterCfg() {}
+        func resetHidChip() {}
+        func resetHidChipToFactory(completion: @escaping (Bool) -> Void) {}
+        func getHidInfo() {}
+        func setSdToHost(force: Bool, completion: @escaping (Bool) -> Void) {}
+        func setSdToTarget(force: Bool, completion: @escaping (Bool) -> Void) {}
+        func querySdDirection(force: Bool, completion: @escaping (SDCardDirection?) -> Void) {}
+        func querySdDirectionSync(timeout: TimeInterval, force: Bool) -> SDCardDirection? { nil }
+        func setDTR(_ enabled: Bool) {}
+        func lowerDTR() {}
+        func raiseDTR() {}
+        func setRTS(_ enabled: Bool) -> Bool { false }
+        func lowerRTS() -> Bool { false }
+        func raiseRTS() -> Bool { false }
+    }
+
+    private final class MouseInTarget: ParallelManagerProtocol {
+        let isParallelModeEnabled = true
+        let isMouseInTarget = true
+        func enterParallelMode() {}
+        func exitParallelMode() {}
+        func toggleParallelMode() {}
+        func shouldPreventTermination() -> Bool { false }
+    }
+
+    private var port: RecordingSerialPort!
+    private var previousPort: SerialPortManagerProtocol!
+    private var previousParallelManager: ParallelManagerProtocol!
+
+    override func setUp() {
+        super.setUp()
+        let container = DependencyContainer.shared
+        previousPort = container.resolve(SerialPortManagerProtocol.self)
+        previousParallelManager = container.resolve(ParallelManagerProtocol.self)
+        port = RecordingSerialPort()
+        container.register(SerialPortManagerProtocol.self, instance: port as SerialPortManagerProtocol)
+        container.register(ParallelManagerProtocol.self, instance: MouseInTarget() as ParallelManagerProtocol)
+    }
+
+    override func tearDown() {
+        DependencyContainer.shared.register(SerialPortManagerProtocol.self, instance: previousPort)
+        DependencyContainer.shared.register(ParallelManagerProtocol.self, instance: previousParallelManager)
+        super.tearDown()
+    }
+
+    /// Bytes 5...12 of each report: modifiers, reserved, six held keys.
+    private var reports: [[UInt8]] { port.reports.map { Array($0[5...12]) } }
+    private let nothingHeld: [UInt8] = [0, 0, 0, 0, 0, 0, 0, 0]
+
+    private func event(_ type: NSEvent.EventType, keyCode: UInt16, flags: NSEvent.ModifierFlags = []) -> NSEvent {
+        NSEvent.keyEvent(with: type, location: .zero, modifierFlags: flags, timestamp: 0, windowNumber: 0, context: nil,
+                         characters: "", charactersIgnoringModifiers: "", isARepeat: false, keyCode: keyCode)!
+    }
+
+    func testKeyUpReleasesTheKeyOnTheTarget() {
+        HostManager.shared.handleKeyboardEvent(keyCode: 53, modifierFlags: .control, isKeyDown: true)
+        HostManager.shared.handleKeyboardEvent(keyCode: 53, modifierFlags: .control, isKeyDown: false)
+        XCTAssertEqual(reports, [[1, 0, 0x29, 0, 0, 0, 0, 0], nothingHeld])
+    }
+
+    /// Faster than 8 ms per report made a Windows target lose characters.
+    func testTextIsTypedAtTheFastestReliableRate() async {
+        let start = Date()
+        _ = await MCPTypeTextTool().execute(arguments: ["text": String(repeating: "ab", count: 20)])
+        let perCharacter = Date().timeIntervalSince(start) / 40
+        XCTAssertGreaterThanOrEqual(perCharacter, 0.020)
+        XCTAssertLessThan(perCharacter, 0.035)
+        XCTAssertEqual(reports.last, nothingHeld)
+    }
+
+    func testParallelModeKeyUpReleasesTheKeyOnTheTarget() {
+        let view = BlockingView(frame: .zero)
+        view.keyDown(with: event(.keyDown, keyCode: 123))
+        view.keyUp(with: event(.keyUp, keyCode: 123))
+        XCTAssertEqual(reports, [[0, 0, 0x50, 0, 0, 0, 0, 0], nothingHeld])
+    }
+
+    func testParallelModeModifierReleasesOnTheTarget() {
+        let view = BlockingView(frame: .zero)
+        for (keyCode, flag) in [(UInt16(56), NSEvent.ModifierFlags.shift), (57, .capsLock)] {
+            port.reports = []
+            view.flagsChanged(with: event(.flagsChanged, keyCode: keyCode, flags: flag))
+            view.flagsChanged(with: event(.flagsChanged, keyCode: keyCode))
+            XCTAssertEqual(reports.count, 2)
+            XCTAssertEqual(reports.last, nothingHeld)
+        }
+    }
+}

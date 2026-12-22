@@ -90,7 +90,15 @@ struct MCPSettingsView: View {
                     .font(.subheadline)
                     .fontWeight(.medium)
 
-                Text("Add this to your MCP client config (e.g. Claude Desktop):")
+                Button("Connect AI Clients") {
+                    if let script = Bundle.main.url(forResource: "connect-ai-clients", withExtension: "command", subdirectory: "MCPClients") {
+                        // macOS does not let a sandboxed app open a script in Terminal, so the user does it from Finder.
+                        NSWorkspace.shared.activateFileViewerSelecting([script])
+                    }
+                }
+                .buttonStyle(.borderedProminent)
+
+                Text("Shows the setup script in Finder. Double-click it to add Openterface to Claude Code, Codex and Claude Desktop on this Mac. For other MCP clients, use this config:")
                     .font(.caption)
                     .foregroundColor(.secondary)
 
@@ -185,17 +193,12 @@ struct MCPSettingsView: View {
     }
 
     private var clientConfigJSON: String {
-        let port = settings.mcpServerPort
-        let token = settings.mcpAuthToken
-        return """
+        """
         {
           "mcpServers": {
-            "openterface": {
-              "type": "http",
-              "url": "http://localhost:\(port)/mcp",
-              "headers": {
-                "Authorization": "Bearer \(token)"
-              }
+            "Openterface_KVM": {
+              "command": "\(Bundle.main.executablePath ?? "")",
+              "args": ["--mcp-stdio"]
             }
           }
         }

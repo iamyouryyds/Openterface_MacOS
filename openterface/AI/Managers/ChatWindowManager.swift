@@ -57,7 +57,7 @@ final class ChatWindowManager: NSObject, ChatWindowManagerProtocol, NSWindowDele
         let frame = NSRect(x: mainWindow.frame.maxX + dockGap, y: mainWindow.frame.minY, width: width, height: mainWindow.frame.height)
 
         let window = NSWindow(contentRect: frame, styleMask: [.titled, .closable, .resizable, .miniaturizable], backing: .buffered, defer: false)
-        window.title = "Chat"
+        window.title = String(localized: "Chat")
         window.contentViewController = controller
         window.isReleasedWhenClosed = false
         window.identifier = NSUserInterfaceItemIdentifier("openterface_chat_companion")

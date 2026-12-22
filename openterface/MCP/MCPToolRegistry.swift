@@ -12,6 +12,15 @@ protocol MCPToolHandler {
 final class MCPToolRegistry {
     private var handlers: [String: MCPToolHandler] = [:]
     private let lock = NSLock()
+    private let isTargetInputReady: () async -> Bool
+    static let inputTools: Set<String> = [
+        "move_mouse", "left_click", "right_click", "double_click", "drag", "scroll", "type_text", "press_key",
+        "set_clipboard_text", "run_actions"
+    ]
+
+    init(isTargetInputReady: @escaping () async -> Bool = MCPToolRegistry.queryTargetInput) {
+        self.isTargetInputReady = isTargetInputReady
+    }
 
     func register(_ handler: MCPToolHandler) {
         lock.lock()
@@ -44,6 +53,21 @@ final class MCPToolRegistry {
                 isError: true
             )
         }
+        if Self.inputTools.contains(name), await !isTargetInputReady() {
+            return MCPCallToolResult(
+                content: [.text("Not executed: the target computer does not see the KVM's USB keyboard and mouse. "
+                    + "Ask the user to check the black Target USB-C cable between the KVM and the target.")],
+                isError: true
+            )
+        }
         return await handler.execute(arguments: arguments)
+    }
+
+    /// The KVM chip reports the target's USB state only when asked, so ask before relying on it.
+    @MainActor static func queryTargetInput() async -> Bool {
+        guard AppStatus.activeConnectionProtocol == .kvm else { return true }
+        SerialPortManager.shared.getHidInfo()
+        try? await Task.sleep(nanoseconds: 150_000_000)
+        return SerialPortStatus.shared.isKeyboardConnected == true
     }
 }

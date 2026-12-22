@@ -123,7 +123,7 @@ struct KeyMacrosSettingsView: View {
         let keyCode = kbm.fromCharToKeyCode(char: charCode)
         kbm.pressKey(keys: [UInt16(keyCode)], modifiers: modifiers)
         Thread.sleep(forTimeInterval: 0.01)
-        kbm.releaseKey(keys: [UInt16(keyCode)])
+        kbm.releaseKey(keys: keyboardManager.pressedKeys)
         Thread.sleep(forTimeInterval: 0.01)
     }
 
@@ -163,7 +163,7 @@ struct KeyMacrosSettingsView: View {
         if let code = keyCode {
             kbm.pressKey(keys: [code], modifiers: modifiers)
             Thread.sleep(forTimeInterval: 0.01)
-            kbm.releaseKey(keys: [code])
+            kbm.releaseKey(keys: keyboardManager.pressedKeys)
             Thread.sleep(forTimeInterval: 0.01)
         }
     }
@@ -177,7 +177,7 @@ struct KeyMacrosSettingsView: View {
         if let keyCode = keyboardManager.kbm.fromSpecialKeyToKeyCode(code: key) {
             keyboardManager.kbm.pressKey(keys: [keyCode], modifiers: [])
             Thread.sleep(forTimeInterval: 0.01)
-            keyboardManager.kbm.releaseKey(keys: [keyCode])
+            keyboardManager.kbm.releaseKey(keys: keyboardManager.pressedKeys)
             Thread.sleep(forTimeInterval: 0.01)
         }
     }

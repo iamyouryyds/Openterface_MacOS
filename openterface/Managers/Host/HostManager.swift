@@ -38,7 +38,8 @@ class HostManager: ObservableObject, HostManagerProtocol {
         if isKeyDown {
             km.pressKey(keys: [keyCode], modifiers: modifierFlags)
         } else {
-            km.releaseKey(keys: [keyCode])
+            // releaseKey takes the keys that stay held; passing keyCode would leave it pressed on the target.
+            km.releaseKey(keys: km.pressedKeys)
         }
     }
 

@@ -425,7 +425,7 @@ Schema:
         self.selectedVideoPixelFormat = UserDefaults.standard.string(forKey: "selectedVideoPixelFormat") ?? String(format: "0x%X", kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange)
 
         // Load MCP server settings
-        self.mcpServerEnabled = UserDefaults.standard.object(forKey: "mcpServerEnabled") as? Bool ?? false
+        self.mcpServerEnabled = UserDefaults.standard.object(forKey: "mcpServerEnabled") as? Bool ?? true
         self.mcpServerPort = UserDefaults.standard.object(forKey: "mcpServerPort") as? Int ?? 8765
         self.mcpBindLocalhostOnly = UserDefaults.standard.object(forKey: "mcpBindLocalhostOnly") as? Bool ?? true
         if MCPKeychainStore.loadToken().isEmpty {

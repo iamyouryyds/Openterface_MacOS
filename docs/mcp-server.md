@@ -21,8 +21,8 @@ The MCP server is configured in **Settings > MCP Server**:
 
 | Setting | Description | Default |
 |---------|-------------|---------|
-| Enable MCP Server | Toggle server on/off | Off |
-| Port | TCP port for HTTP server | 8767 |
+| Enable MCP Server | Toggle server on/off | On |
+| Port | TCP port for HTTP server | 8765 |
 | Bind to localhost only | Accept only local connections | On |
 | Authentication Token | Bearer token for API access | Auto-generated UUID |
 
@@ -32,36 +32,31 @@ All requests require a Bearer token in the `Authorization` header. The token is 
 
 ## Client Configuration
 
-Add the following to your MCP client configuration:
+Click **Settings > MCP Server > Connect AI Clients**, then double-click the script shown in Finder. It adds the server `Openterface_KVM` to Claude Code, Codex and Claude Desktop, and installs the `openterface-kvm` skill for Claude Code and Codex. It can be run again at any time.
 
-### Claude Desktop
-
-Edit `~/Library/Application Support/Claude/claude_desktop_config.json`:
+For other clients that start stdio servers (Cursor, …), use:
 
 ```json
 {
   "mcpServers": {
-    "openterface": {
-      "type": "http",
-      "url": "http://localhost:8767/mcp",
-      "headers": {
-        "Authorization": "Bearer YOUR_TOKEN_HERE"
-      }
+    "Openterface_KVM": {
+      "command": "/Applications/openterface.app/Contents/MacOS/openterface",
+      "args": ["--mcp-stdio"]
     }
   }
 }
 ```
 
-### Cursor
+`--mcp-stdio` does not open the app window. It answers the tool list itself and forwards tool calls to the running app, reading the port and token from the app's settings. If the app is not running, tool calls return an error asking to open it.
 
-Edit `.cursor/mcp.json` in your project:
+Clients that support Streamable HTTP can also connect directly:
 
 ```json
 {
   "mcpServers": {
     "openterface": {
       "type": "http",
-      "url": "http://localhost:8767/mcp",
+      "url": "http://localhost:8765/mcp",
       "headers": {
         "Authorization": "Bearer YOUR_TOKEN_HERE"
       }
@@ -93,7 +88,7 @@ The server implements MCP protocol version `2025-03-26` with JSON-RPC 2.0 messag
 ### Example: Initialize Session
 
 ```bash
-curl -X POST http://localhost:8767/mcp \
+curl -X POST http://localhost:8765/mcp \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer YOUR_TOKEN" \
   -d '{
@@ -120,7 +115,7 @@ Capture a screenshot of the target computer's display.
 
 **Parameters:** None
 
-**Returns:** Base64-encoded PNG image
+**Returns:** Base64-encoded JPEG image
 
 **Example:**
 ```json
@@ -148,7 +143,7 @@ Capture the screen and extract text using OCR.
 
 ### Mouse Tools
 
-All coordinates are **normalized 0.0–1.0** with origin at top-left corner.
+All coordinates are **pixels in the last screenshot** (`capture_screen` or `run_actions`), with origin at the top-left corner. A mouse tool called with coordinates before any screenshot, or outside of it, fails without acting.
 
 #### `move_mouse`
 
@@ -157,14 +152,14 @@ Move the mouse cursor to a position.
 **Parameters:**
 | Name | Type | Required | Description |
 |------|------|----------|-------------|
-| x | number | Yes | X coordinate (0.0 = left, 1.0 = right) |
-| y | number | Yes | Y coordinate (0.0 = top, 1.0 = bottom) |
+| x | number | Yes | X in pixels |
+| y | number | Yes | Y in pixels |
 
 **Example:**
 ```json
 {
   "name": "move_mouse",
-  "arguments": {"x": 0.5, "y": 0.5}
+  "arguments": {"x": 960, "y": 540}
 }
 ```
 
@@ -182,7 +177,7 @@ Left-click at a position. If coordinates omitted, clicks at current position.
 ```json
 {
   "name": "left_click",
-  "arguments": {"x": 0.5, "y": 0.5}
+  "arguments": {"x": 960, "y": 540}
 }
 ```
 
@@ -214,7 +209,7 @@ Drag from one position to another (left button held).
 ```json
 {
   "name": "drag",
-  "arguments": {"start_x": 0.3, "start_y": 0.5, "end_x": 0.7, "end_y": 0.5}
+  "arguments": {"start_x": 576, "start_y": 540, "end_x": 1344, "end_y": 540}
 }
 ```
 
@@ -237,11 +232,35 @@ Scroll the mouse wheel.
 }
 ```
 
+### Combined Input
+
+#### `run_actions`
+
+Run several input tools in order in one call and return a screenshot taken after the last one. It stops at the first action that fails.
+
+**Parameters:**
+| Name | Type | Required | Description |
+|------|------|----------|-------------|
+| actions | array | Yes | Objects with `tool` (an input tool) and that tool's own arguments, or `{"tool": "wait", "ms": 800}` |
+
+**Example:**
+```json
+{
+  "name": "run_actions",
+  "arguments": {"actions": [
+    {"tool": "press_key", "keys": "<Win+R>"},
+    {"tool": "wait", "ms": 800},
+    {"tool": "type_text", "text": "notepad"},
+    {"tool": "press_key", "keys": "<Enter>"}
+  ]}
+}
+```
+
 ### Keyboard Tools
 
 #### `type_text`
 
-Type text as if typed on a physical keyboard. Supports printable ASCII characters.
+Type text as if typed on a physical keyboard. Returns when all text has been typed. Text with non-ASCII characters is rejected.
 
 **Parameters:**
 | Name | Type | Required | Description |
@@ -255,6 +274,25 @@ Type text as if typed on a physical keyboard. Supports printable ASCII character
   "arguments": {"text": "Hello, World!"}
 }
 ```
+
+#### `set_clipboard_text`
+
+Put any text, including Chinese, on the clipboard of a logged-in Windows target. The KVM has no clipboard channel, so the text is typed as ASCII escapes into a PowerShell window on the target, which must be waiting for it:
+
+1. Press `<Win+R>`, check that the input method is in English mode, type the command below and press `<Enter>`:
+
+   ```
+   powershell -noprofile -c "$t='';while($l=Read-Host){$t+=$l};Set-Clipboard ([regex]::Unescape($t))"
+   ```
+2. Check that the new window is in English mode too, then call `set_clipboard_text`. The window closes when the text is on the clipboard.
+3. Focus the destination and press `<Ctrl+V>`.
+
+This replaces the target's clipboard. Security software on managed computers may report the PowerShell command.
+
+**Parameters:**
+| Name | Type | Required | Description |
+|------|------|----------|-------------|
+| text | string | Yes | The text to put on the clipboard |
 
 #### `press_key`
 
@@ -277,7 +315,9 @@ Press a key or key combination.
 - Function keys: `F1`–`F12`
 - Special: `Enter`, `Tab`, `Escape`, `Space`, `Backspace`, `Delete`
 - Arrows: `Up`, `Down`, `Left`, `Right`
-- Modifiers: `Ctrl`, `Alt`, `Cmd` (or `Super`), `Shift`
+- Modifiers: `Ctrl`, `Alt`, `Cmd` (or `Win`, `Super`), `Shift`
+
+Unsupported keys, and modifiers pressed alone, return an error.
 
 **Example:**
 ```json
@@ -383,7 +423,7 @@ Read the EDID display name stored in the video chip EEPROM. This is the monitor 
 
 **Note:** Not available on MS2130S devices (uses external SPI flash).
 
-#### `edid_set_name`
+#### `edid_set`
 
 Set the EDID display name (monitor name) that the target computer sees.
 
@@ -395,7 +435,7 @@ Set the EDID display name (monitor name) that the target computer sees.
 **Example:**
 ```json
 {
-  "name": "edid_set_name",
+  "name": "edid_set",
   "arguments": {"name": "My Monitor"}
 }
 ```
@@ -502,10 +542,7 @@ User: Open Calculator on the target computer
 
 AI:
 1. capture_screen → See desktop
-2. press_key "<Cmd+Space>" → Open Spotlight
-3. type_text "Calculator" → Type app name
-4. press_key "<Enter>" → Launch app
-5. capture_screen → Verify Calculator opened
+2. run_actions → <Cmd+Space>, type "Calculator", <Enter>, wait; its screenshot shows whether Calculator opened
 ```
 
 ### Example: Read and Copy Text
@@ -528,7 +565,7 @@ The server enforces a rate limit of 10 tool calls per second per client. Exceedi
 ### Connection Refused
 
 - Ensure the MCP server is enabled in Openterface settings
-- Check that the port matches (default: 8767)
+- Check that the port matches (default: 8765)
 - If "Bind to localhost only" is disabled, ensure firewall allows connections
 
 ### Unauthorized
@@ -545,7 +582,7 @@ The server enforces a rate limit of 10 tool calls per second per client. Exceedi
 
 - Check that the KVM device is connected and powered
 - Verify HDMI signal is present
-- For mouse/keyboard tools, ensure USB is switched to target
+- "Not executed: the target computer does not see the KVM's USB keyboard and mouse": check the black Target USB-C cable
 
 ## Architecture
 
@@ -591,5 +628,7 @@ The server enforces a rate limit of 10 tool calls per second per client. Exceedi
 | `MCP/MCPSession.swift` | Session state management |
 | `MCP/MCPToolRegistry.swift` | Tool registration and dispatch |
 | `MCP/MCPKeychainStore.swift` | Auth token storage |
+| `MCP/MCPStdioBridge.swift` | stdio bridge (`--mcp-stdio`) |
+| `MCP/MCPClients/` | Client setup script and skill |
 | `MCP/Tools/*.swift` | Individual tool implementations |
 | `MCP/Views/MCPSettingsView.swift` | Settings UI |

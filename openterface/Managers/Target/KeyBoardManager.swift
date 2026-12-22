@@ -1174,7 +1174,7 @@ class KeyboardManager: ObservableObject, KeyboardManagerProtocol {
     }
 
     /// Requests the active paste to stop. The loop checks before each character, so
-    /// cancellation lands within ~60 ms and released keys are cleared.
+    /// cancellation lands within ~20 ms and released keys are cleared.
     func cancelPaste() {
         pasteStateLock.lock()
         pasteCancelRequested = true
@@ -1249,8 +1249,8 @@ class KeyboardManager: ObservableObject, KeyboardManagerProtocol {
         let mapper = self.kbm
         let total = textArray.count
 
-        // The paste loop must never run on the main thread: 300 chars × 2×30ms would
-        // block the UI and video preview for ~18 seconds.
+        // The paste loop must never run on the main thread: 300 chars × 2×10ms would
+        // block the UI and video preview for ~6 seconds.
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
             guard let self = self else { return }
             mapper.releaseKey(keys: pressedKeysSnapshot)
@@ -1274,10 +1274,11 @@ class KeyboardManager: ObservableObject, KeyboardManagerProtocol {
                     modifiers.insert(.shift)
                 }
 
+                // A Windows target got every character at 8 ms per report and lost some at 5 ms.
                 mapper.pressKey(keys: [key], modifiers: modifiers)
-                usleep(30_000)
+                usleep(10_000)
                 mapper.releaseKey(keys: pressedKeysSnapshot)
-                usleep(30_000)
+                usleep(10_000)
 
                 lastProgress = Double(index + 1) / Double(total)
                 DispatchQueue.main.async { [weak self] in

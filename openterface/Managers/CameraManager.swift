@@ -271,7 +271,7 @@ class CameraManager: NSObject, ObservableObject, CameraManagerProtocol {
         }
     }
     
-    private func captureCurrentFrame() -> NSImage? {
+    func captureCurrentFrame() -> NSImage? {
         switch UserSettings.shared.connectionProtocolMode {
         case .kvm:
             return captureKVMCurrentFrame()

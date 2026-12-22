@@ -148,7 +148,7 @@ class DefectReportDialog {
         
         // Create a box for the path information
         let infoBox = NSBox(frame: NSRect(x: 0, y: 0, width: 600, height: 100))
-        infoBox.title = "📁 Log Files to Attach"
+        infoBox.title = String(localized: "📁 Log Files to Attach")
         infoBox.boxType = .primary
         // `borderType` is deprecated; use a layer-based border for similar appearance
         infoBox.wantsLayer = true
@@ -169,7 +169,7 @@ class DefectReportDialog {
         
         // Files to attach
         let filesLabel = NSTextField(frame: NSRect(x: 12, y: 46, width: 576, height: 16))
-        filesLabel.stringValue = "📎 Files to attach to your email:"
+        filesLabel.stringValue = String(localized: "📎 Files to attach to your email:")
         filesLabel.isBezeled = false
         filesLabel.drawsBackground = false
         filesLabel.isEditable = false

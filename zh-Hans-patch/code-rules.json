@@ -171,11 +171,6 @@
    "new": "self.title = String(localized: \"Clipboard Manager\")"
   },
   {
-   "file": "openterface/Managers/Host/USBDevicesManager.swift",
-   "old": "if device.productName.contains(\"Serial\") {",
-   "new": "if device.productName.contains(String(localized: \"Serial\")) {"
-  },
-  {
    "file": "openterface/Managers/OCRManager.swift",
    "old": "let message = lineCount > 1 ? \"Multiline Text Copied (\\(lineCount) lines)\" : \"Text Copied to Clipboard\"",
    "new": "let message = lineCount > 1 ? String(localized: \"Multiline Text Copied (\\(lineCount) lines)\") : String(localized: \"Text Copied to Clipboard\")"
@@ -1413,12 +1408,12 @@
   {
    "file": "openterface/Views/ToolBar/ToolbarContentView.swift",
    "old": "isKeyboardConnected == false ? \"Not found\" : \"Unknown\"",
-   "new": "isKeyboardConnected == false ? String(localized: \"Not found\") : \"Unknown\""
+   "new": "isKeyboardConnected == false ? String(localized: \"Not found\") : String(localized: \"Unknown\")"
   },
   {
    "file": "openterface/Views/ToolBar/ToolbarContentView.swift",
    "old": "isMouseConnected == false ? \"Not found\" : \"Unknown\"",
-   "new": "isMouseConnected == false ? String(localized: \"Not found\") : \"Unknown\""
+   "new": "isMouseConnected == false ? String(localized: \"Not found\") : String(localized: \"Unknown\")"
   },
   {
    "file": "openterface/Views/ToolBar/WindowUtils.swift",
@@ -2039,6 +2034,56 @@
    "file": "openterface/Views/ToolBar/ToolbarContentView.swift",
    "old": "isMouseConnected == true ? \"Connected\" :",
    "new": "isMouseConnected == true ? String(localized: \"Connected\") :"
+  },
+  {
+   "file": "openterface/Managers/PermissionManager.swift",
+   "old": "alert.informativeText = \"\"\"",
+   "new": "alert.informativeText = String(localized: \"\"\""
+  },
+  {
+   "file": "openterface/Managers/PermissionManager.swift",
+   "old": "\"\"\"",
+   "new": "\"\"\")"
+  },
+  {
+   "file": "openterface/Views/PlayerView.swift",
+   "old": "alert.informativeText = \"\"\"",
+   "new": "alert.informativeText = String(localized: \"\"\""
+  },
+  {
+   "file": "openterface/Views/PlayerView.swift",
+   "old": "\"\"\"",
+   "new": "\"\"\")"
+  },
+  {
+   "file": "openterface/AI/Managers/ChatWindowManager.swift",
+   "old": "window.title = \"Chat\"",
+   "new": "window.title = String(localized: \"Chat\")"
+  },
+  {
+   "file": "openterface/AppDelegate.swift",
+   "old": "content.title = \"Input Method Switched\"",
+   "new": "content.title = String(localized: \"Input Method Switched\")"
+  },
+  {
+   "file": "openterface/AppDelegate.swift",
+   "old": "content.body = \"Input method switched to \\(friendlyName)\"",
+   "new": "content.body = String(localized: \"Input method switched to \\(friendlyName)\")"
+  },
+  {
+   "file": "openterface/Views/DefectReportDialog.swift",
+   "old": "infoBox.title = \"📁 Log Files to Attach\"",
+   "new": "infoBox.title = String(localized: \"📁 Log Files to Attach\")"
+  },
+  {
+   "file": "openterface/Views/DefectReportDialog.swift",
+   "old": "filesLabel.stringValue = \"📎 Files to attach to your email:\"",
+   "new": "filesLabel.stringValue = String(localized: \"📎 Files to attach to your email:\")"
+  },
+  {
+   "file": "openterface/Managers/WCH/WCHISPManager.swift",
+   "old": "panel.message = \"Select firmware file (.hex or .bin)\"",
+   "new": "panel.message = String(localized: \"Select firmware file (.hex or .bin)\")"
   }
  ]
 }

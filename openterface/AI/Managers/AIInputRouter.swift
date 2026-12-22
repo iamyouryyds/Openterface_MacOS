@@ -5,9 +5,9 @@ import AppKit
 // Routes mouse and keyboard input to the correct low-level transport (HID or VNC).
 
 enum AIInputRouter {
-    private static var trackedMouseX: Int = 2048
-    private static var trackedMouseY: Int = 2048
-    private static let animatedClickDurationSeconds: Double = 2.0
+    static var trackedMouseX: Int = 2048
+    static var trackedMouseY: Int = 2048
+    static let animatedClickDurationSeconds: Double = 2.0
     private static let animatedClickSteps: Int = 24
 
     private static func clampedAbsolute(_ value: Int) -> Int {
@@ -107,14 +107,15 @@ enum AIInputRouter {
         HostManager.shared.handleAbsoluteMouseAction(x: clampedX, y: clampedY, mouseEvent: 0x00, wheelMovement: 0x00)
     }
 
-    static func animatedClick(button: UInt8, absX: Int, absY: Int, isDoubleClick: Bool = false) {
+    static func animatedClick(button: UInt8, absX: Int, absY: Int, isDoubleClick: Bool = false,
+                              duration: Double = animatedClickDurationSeconds) {
         let targetX = clampedAbsolute(absX)
         let targetY = clampedAbsolute(absY)
         let startX = trackedMouseX
         let startY = trackedMouseY
 
-        if startX != targetX || startY != targetY {
-            let stepDelay = animatedClickDurationSeconds / Double(max(animatedClickSteps, 1))
+        if duration > 0 && (startX != targetX || startY != targetY) {
+            let stepDelay = duration / Double(max(animatedClickSteps, 1))
             for step in 1...animatedClickSteps {
                 let progress = Double(step) / Double(animatedClickSteps)
                 let interpolatedX = Int((Double(startX) + Double(targetX - startX) * progress).rounded())
@@ -130,7 +131,8 @@ enum AIInputRouter {
         click(button: button, absX: targetX, absY: targetY, isDoubleClick: isDoubleClick)
     }
 
-    static func animatedDrag(button: UInt8 = 0x01, startAbsX: Int? = nil, startAbsY: Int? = nil, endAbsX: Int, endAbsY: Int) {
+    static func animatedDrag(button: UInt8 = 0x01, startAbsX: Int? = nil, startAbsY: Int? = nil, endAbsX: Int, endAbsY: Int,
+                             duration: Double = animatedClickDurationSeconds) {
         let startX = clampedAbsolute(startAbsX ?? trackedMouseX)
         let startY = clampedAbsolute(startAbsY ?? trackedMouseY)
         let targetX = clampedAbsolute(endAbsX)
@@ -143,7 +145,7 @@ enum AIInputRouter {
             let startPoint = mapToVNCFramebuffer(absX: startX, absY: startY)
             VNCClientManager.shared.sendPointerEvent(x: startPoint.x, y: startPoint.y, buttonMask: button)
 
-            let stepDelay = animatedClickDurationSeconds / Double(max(animatedClickSteps, 1))
+            let stepDelay = duration / Double(max(animatedClickSteps, 1))
             for step in 1...animatedClickSteps {
                 let progress = Double(step) / Double(animatedClickSteps)
                 let interpolatedX = Int((Double(startX) + Double(targetX - startX) * progress).rounded())
@@ -158,7 +160,7 @@ enum AIInputRouter {
         } else {
             HostManager.shared.handleAbsoluteMouseAction(x: startX, y: startY, mouseEvent: button, wheelMovement: 0x00)
 
-            let stepDelay = animatedClickDurationSeconds / Double(max(animatedClickSteps, 1))
+            let stepDelay = duration / Double(max(animatedClickSteps, 1))
             for step in 1...animatedClickSteps {
                 let progress = Double(step) / Double(animatedClickSteps)
                 let interpolatedX = Int((Double(startX) + Double(targetX - startX) * progress).rounded())

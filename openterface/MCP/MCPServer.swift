@@ -78,7 +78,7 @@ final class MCPServer {
 
     // MARK: - Session Management
 
-    private func createSession() -> String? {
+    func createSession() -> String? {
         let session = MCPSession()
         sessionLock.lock()
         sessions[session.id] = session
@@ -141,7 +141,7 @@ final class MCPServer {
 
     // MARK: - Message Handling
 
-    private func handleMessage(data: Data, sessionId: String?) -> Data? {
+    func handleMessage(data: Data, sessionId: String?) -> Data? {
         let message: MCPIncomingMessage
         do {
             message = try MCPIncomingMessage.parse(from: data)
@@ -329,8 +329,10 @@ final class MCPServer {
         toolRegistry.register(MCPDoubleClickTool())
         toolRegistry.register(MCPTypeTextTool())
         toolRegistry.register(MCPPressKeyTool())
+        toolRegistry.register(MCPSetClipboardTextTool())
         toolRegistry.register(MCPDragTool())
         toolRegistry.register(MCPScrollTool())
+        toolRegistry.register(MCPRunActionsTool(registry: toolRegistry))
         toolRegistry.register(MCPOCRTool())
         toolRegistry.register(MCPDeviceStatusTool())
         toolRegistry.register(MCPSwitchUSBTool())

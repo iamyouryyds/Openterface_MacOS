@@ -66,7 +66,7 @@ class PermissionManager: ObservableObject, PermissionManagerProtocol {
         DispatchQueue.main.async {
             let alert = NSAlert()
             alert.messageText = String(localized: "Accessibility Permission Required")
-            alert.informativeText = """
+            alert.informativeText = String(localized: """
             Openterface KVM has been automatically added to the accessibility list in System Preferences.
             
             To complete the setup:
@@ -79,7 +79,7 @@ class PermissionManager: ObservableObject, PermissionManagerProtocol {
             • Provide more precise relative mouse control
             
             You may need to restart the app after granting permissions.
-            """
+            """)
             alert.addButton(withTitle: String(localized: "Open Settings"))
             alert.addButton(withTitle: String(localized: "OK"))
             alert.alertStyle = .informational
@@ -118,14 +118,14 @@ class PermissionManager: ObservableObject, PermissionManagerProtocol {
                 alert.alertStyle = .informational
                 alert.addButton(withTitle: String(localized: "OK"))
             } else {
-                alert.informativeText = """
+                alert.informativeText = String(localized: """
                 ❌ Accessibility permissions are not granted.
                 
                 HID-based relative mouse control requires these permissions.
                 
                 Would you like to automatically request these permissions?
                 This will add Openterface to the accessibility list and show the system permission dialog.
-                """
+                """)
                 alert.alertStyle = .warning
                 alert.addButton(withTitle: String(localized: "Request Permissions"))
                 alert.addButton(withTitle: String(localized: "Open Settings Manually"))
