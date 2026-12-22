@@ -254,6 +254,7 @@ class KeyboardManager: ObservableObject, KeyboardManagerProtocol {
     private func refreshHostCapsLockState() {
         let flags = CGEventSource.flagsState(.combinedSessionState)
         let capsLockActive = flags.contains(.maskAlphaShift)
+        guard capsLockActive != isCapsLockOn else { return }
 
         if Thread.isMainThread {
             isCapsLockOn = capsLockActive

@@ -41,6 +41,8 @@ struct KeyMappingSettingsView: View {
                             }
                         }
                         .pickerStyle(SegmentedPickerStyle())
+                        // Next to a Spacer, macOS switches between equal and proportional segments on updates.
+                        .fixedSize()
 
                         Spacer()
 
