@@ -277,6 +277,27 @@ Type text as if typed on a physical keyboard. Returns when all text has been typ
 }
 ```
 
+#### `run_command`
+
+Run a command in a PowerShell or Command Prompt window that is visible on a Windows target, and return a screenshot.
+
+A command that is typed blindly ends up in the window that has the focus, or a Chinese input method composes it. The tool clicks the window's title bar, types the test text `3746 zhongwen`, and reads the screen. Only when the text shows up right after a prompt that ends with `>` does it clear the line, type the command and press `<Enter>`. When only the digits show up there, a Chinese input method has composed the rest: the tool switches it with `<Ctrl+Space>` and tries once more. Otherwise it runs nothing and returns an error with a screenshot.
+
+**Parameters:**
+| Name | Type | Required | Description |
+|------|------|----------|-------------|
+| command | string | Yes | One line of ASCII text |
+| x | number | Yes | X of an empty spot on the window's title bar, or of its active tab |
+| y | number | Yes | Y of that spot |
+
+**Example:**
+```json
+{
+  "name": "run_command",
+  "arguments": {"command": "Get-Date", "x": 640, "y": 112}
+}
+```
+
 #### `paste_text`
 
 Paste any text, including Chinese, at the cursor of a logged-in Windows target, and return a screenshot. Click into the destination's text first; the call does the rest.

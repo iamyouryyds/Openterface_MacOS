@@ -48,14 +48,126 @@ final class MCPTypeTextTool: MCPToolHandler {
     }
 }
 
+// MARK: - Checked Input
+
+/// Types and presses keys in small steps, and looks at the target's screen in between.
+class MCPCheckedTool {
+    fileprivate unowned let registry: MCPToolRegistry
+    fileprivate var lastScreen = ""
+    fileprivate var startedAt = Date()
+
+    init(registry: MCPToolRegistry) {
+        self.registry = registry
+    }
+
+    fileprivate struct Failure: LocalizedError {
+        let errorDescription: String?
+    }
+    fileprivate static let interrupted = Failure(errorDescription: "the user clicked or typed, or another window came to the front. Look at the screen before you try again")
+
+    fileprivate func type(_ text: String) async throws {
+        try stopIfUserTookOver()
+        _ = await registry.handler(for: "type_text")?.execute(arguments: ["text": text])
+    }
+
+    /// The next keys could go to a window that the user has just clicked into.
+    fileprivate func stopIfUserTookOver() throws {
+        if AppStatus.lastUserInput > startedAt { throw Self.interrupted }
+    }
+
+    fileprivate func press(_ keys: String) async throws {
+        try stopIfUserTookOver()
+        _ = await registry.handler(for: "press_key")?.execute(arguments: ["keys": keys])
+    }
+
+    /// The text on the screen in lower case and without spaces, which OCR does not place reliably. It also reads > as ›.
+    fileprivate func readScreen() async -> String {
+        // Let the target draw what was sent, and the video show it.
+        try? await Task.sleep(nanoseconds: 300_000_000)
+        let content = await registry.handler(for: "ocr_screen")?.execute(arguments: [:]).content ?? []
+        lastScreen = content.map { if case .text(let text) = $0 { return text } else { return "" } }.joined().lowercased().filter { !$0.isWhitespace }
+            .replacingOccurrences(of: "›", with: ">")
+        return lastScreen
+    }
+
+    fileprivate func screenShows(_ words: [String], without others: [String] = [], within seconds: TimeInterval = 5) async -> Bool {
+        let deadline = Date() + seconds
+        repeat {
+            let screen = await readScreen()
+            if words.contains(where: screen.contains), !others.contains(where: screen.contains) { return true }
+        } while Date() < deadline
+        return false
+    }
+
+    fileprivate func result(_ message: String, isError: Bool?) async -> MCPCallToolResult {
+        let screenshot = await registry.handler(for: "capture_screen")?.execute(arguments: [:]).content ?? []
+        return MCPCallToolResult(content: [.text(message)] + screenshot, isError: isError)
+    }
+}
+
+// MARK: - Run Command Tool
+
+/// Typed blindly, a command ends up in the window that has the focus, or a Chinese input method composes it.
+final class MCPRunCommandTool: MCPCheckedTool, MCPToolHandler {
+    let definition = MCPToolDefinition(
+        name: "run_command",
+        description: """
+        Run a command in a PowerShell or Command Prompt window that is visible on the Windows target, and return a \
+        screenshot. Always use it for commands instead of type_text: it clicks the window's title bar to give it the \
+        focus, types a test text, switches a Chinese input method to English, and types the command and <Enter> only \
+        after the test text showed up at the prompt.
+        """,
+        inputSchema: MCPInputSchema(
+            properties: [
+                "command": AnyCodable(["type": "string", "description": "One line of ASCII text"]),
+                "x": AnyCodable(["type": "number", "description": "X of an empty spot on the window's title bar, or of its active tab, in pixels of the last screenshot"]),
+                "y": AnyCodable(["type": "number", "description": "Y of that spot"])
+            ],
+            required: ["command", "x", "y"]
+        )
+    )
+
+    func execute(arguments: [String: Any]) async -> MCPCallToolResult {
+        guard let command = arguments["command"] as? String, !command.isEmpty, command.allSatisfy({ $0.isASCII && !$0.isNewline }),
+              let x = arguments["x"], let y = arguments["y"] else {
+            return MCPCallToolResult(content: [.text("Nothing typed: command (one line of ASCII text), x and y are required")], isError: true)
+        }
+        startedAt = Date()
+        if let click = await registry.handler(for: "left_click")?.execute(arguments: ["x": x, "y": y]), click.isError == true { return click }
+        do {
+            for _ in 1...2 {
+                // Digits arrive in any input mode and prove where the keys go. A Chinese input method turns the pinyin
+                // into 中文, which OCR misreads on a line of Latin text, so only the pinyin itself is looked for.
+                try await type("3746 zhongwen ")
+                // Without this proof the window in front may be a mail, which <Esc> closes.
+                guard await screenShows([">3746"]) else {
+                    throw Failure(errorDescription: "the test text '3746 zhongwen' did not show up at a prompt that ends with >. Look where it went and remove it there, then bring the window to the front")
+                }
+                let isEnglish = await screenShows([">3746zhongwen"], within: 1)
+                try await press("<Esc>")
+                if isEnglish {
+                    try await type(command)
+                    try await press("<Enter>")
+                    // PowerShell draws a long line more slowly than the keys arrive.
+                    try? await Task.sleep(nanoseconds: 500_000_000 + UInt64(command.count) * 6_000_000)
+                    return await result("Typed the command and pressed <Enter>. If the screenshot does not show its result yet, call capture_screen. Do not run it again.", isError: nil)
+                }
+                try await press("<Ctrl+Space>")
+            }
+            throw Failure(errorDescription: "the input method did not switch to English with <Ctrl+Space>")
+        } catch {
+            return await result("Command not run: \(error.localizedDescription).", isError: true)
+        }
+    }
+}
+
 // MARK: - Paste Text Tool
 
 /// The KVM has no clipboard channel and its keyboard has no key for Chinese, so the text is typed as ASCII and
 /// decoded on the target: by a page in Edge, which every Windows has and which needs no rights, else by PowerShell,
 /// which companies often block. Every step first checks on the screen that the last one worked: without the Run
 /// dialog the command would be typed into the user's window.
-final class MCPPasteTextTool: MCPToolHandler {
-    private unowned let registry: MCPToolRegistry
+final class MCPPasteTextTool: MCPCheckedTool, MCPToolHandler {
     private let typeFast: (String) async -> Void
     private static let runDialog = ["typethenameofaprogram", "打开相应的程序"]
     /// What the page in Edge shows while its window is in front. Behind another window it shows PasteIdle.
@@ -64,8 +176,6 @@ final class MCPPasteTextTool: MCPToolHandler {
     private var edgeIsOpen = false
     /// How long a slow computer may take to start a program.
     private let patience: TimeInterval
-    private var lastScreen = ""
-    private var startedAt = Date()
 
     let definition = MCPToolDefinition(
         name: "paste_text",
@@ -87,9 +197,9 @@ final class MCPPasteTextTool: MCPToolHandler {
     )
 
     init(registry: MCPToolRegistry, patience: TimeInterval = 30, typeFast: @escaping (String) async -> Void = { _ = await MCPTypeTextTool.type($0, fast: true) }) {
-        self.registry = registry
         self.patience = patience
         self.typeFast = typeFast
+        super.init(registry: registry)
     }
 
     /// Compares the length, so that a lost key cannot paste a wrong text or what was on the clipboard before.
@@ -133,11 +243,6 @@ final class MCPPasteTextTool: MCPToolHandler {
         let encoded = windowsLines.data(using: .utf16LittleEndian)!.base64EncodedString()
         return "\n\(encoded.count),\(encoded)\n"
     }
-
-    private struct Failure: LocalizedError {
-        let errorDescription: String?
-    }
-    private static let interrupted = Failure(errorDescription: "the user clicked or typed, or another window came to the front. Click into the destination's text and try again")
 
     func execute(arguments: [String: Any]) async -> MCPCallToolResult {
         guard let text = arguments["text"] as? String else {
@@ -269,39 +374,6 @@ final class MCPPasteTextTool: MCPToolHandler {
         }
     }
 
-    private func type(_ text: String) async throws {
-        try stopIfUserTookOver()
-        _ = await registry.handler(for: "type_text")?.execute(arguments: ["text": text])
-    }
-
-    /// The next keys could go to a window that the user has just clicked into.
-    private func stopIfUserTookOver() throws {
-        if AppStatus.lastUserInput > startedAt { throw Self.interrupted }
-    }
-
-    private func press(_ keys: String) async throws {
-        try stopIfUserTookOver()
-        _ = await registry.handler(for: "press_key")?.execute(arguments: ["keys": keys])
-    }
-
-    /// The text on the screen in lower case and without spaces, which OCR does not place reliably.
-    private func readScreen() async -> String {
-        // Let the target draw what was sent, and the video show it.
-        try? await Task.sleep(nanoseconds: 300_000_000)
-        let content = await registry.handler(for: "ocr_screen")?.execute(arguments: [:]).content ?? []
-        lastScreen = content.map { if case .text(let text) = $0 { return text } else { return "" } }.joined().lowercased().filter { !$0.isWhitespace }
-        return lastScreen
-    }
-
-    private func screenShows(_ words: [String], without others: [String] = [], within seconds: TimeInterval = 5) async -> Bool {
-        let deadline = Date() + seconds
-        repeat {
-            let screen = await readScreen()
-            if words.contains(where: screen.contains), !others.contains(where: screen.contains) { return true }
-        } while Date() < deadline
-        return false
-    }
-
     /// A Chinese input method turns this pinyin into 中文. In English mode it stays as it was typed.
     private func switchToEnglish(clearingWith clear: String) async throws -> Bool {
         for _ in 1...2 {
@@ -324,11 +396,6 @@ final class MCPPasteTextTool: MCPToolHandler {
             if !screen.contains("pasteready") { return true }
         }
         return false
-    }
-
-    private func result(_ message: String, isError: Bool?) async -> MCPCallToolResult {
-        let screenshot = await registry.handler(for: "capture_screen")?.execute(arguments: [:]).content ?? []
-        return MCPCallToolResult(content: [.text(message)] + screenshot, isError: isError)
     }
 }
 

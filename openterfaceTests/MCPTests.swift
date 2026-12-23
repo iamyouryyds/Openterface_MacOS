@@ -112,7 +112,7 @@ final class MCPToolTests: XCTestCase {
 
     func testInputToolsFailInsteadOfRunningWhileTargetUSBIsDisconnected() async {
         for name in ["move_mouse", "left_click", "right_click", "double_click", "drag", "scroll", "type_text", "press_key",
-                     "paste_text", "run_actions"] {
+                     "paste_text", "run_command", "run_actions"] {
             let outcome = await call(name, targetInputReady: false)
             XCTAssertFalse(outcome.ran, name)
             XCTAssertTrue(outcome.isError, name)
@@ -274,6 +274,88 @@ final class MCPToolTests: XCTestCase {
             XCTAssertNil(result.isError)
             XCTAssertEqual(target.app, "ab 中\r\n", "Run dialog in Chinese: \(run), Edge in Chinese: \(window)")
             XCTAssertEqual(target.windows, [.app])
+        }
+    }
+
+    /// A PowerShell window next to a mail that the user is writing.
+    private final class Terminal {
+        var isInFront = false, opensOnClick = true, chinese = false, switches = true, userClicksDuring: String?
+        var mail = "", line = "", ran: [String] = [], keys: [String] = []
+
+        func type(_ text: String) {
+            if text == userClicksDuring { AppStatus.lastUserInput = Date(); isInFront = false }
+            // OCR reads 中文 like this on a line of Latin text.
+            let text = chinese ? text.replacingOccurrences(of: "zhongwen ", with: "+*") : text
+            if isInFront { line += text } else { mail += text }
+        }
+
+        func press(_ chord: String) {
+            keys.append(chord)
+            switch chord {
+            case "<Esc>": line = ""
+            case "<Enter>": ran.append(line); line = ""
+            case "<Ctrl+Space>": if switches { chinese.toggle() }
+            default: XCTFail(chord)
+            }
+        }
+    }
+
+    private func run(_ command: String, in terminal: Terminal) async -> MCPCallToolResult {
+        let registry = MCPToolRegistry(isTargetInputReady: { true })
+        func add(_ name: String, _ run: @escaping ([String: Any]) -> String) {
+            registry.register(ProbeTool(name: name) { MCPCallToolResult(content: [.text(run($0))], isError: nil) })
+        }
+        add("left_click") { _ in terminal.isInFront = terminal.opensOnClick; return "" }
+        add("press_key") { terminal.press($0["keys"] as! String); return "" }
+        add("type_text") { terminal.type($0["text"] as! String); return "" }
+        add("ocr_screen") { _ in "To: Li Simon\n\(terminal.mail)\nPS C:\\Users\\li> \(terminal.line)" }
+        add("capture_screen") { _ in "screenshot" }
+        registry.register(MCPRunCommandTool(registry: registry))
+        return await registry.callTool(name: "run_command", arguments: ["command": command, "x": 10, "y": 10])
+    }
+
+    func testCommandRunsInTheTerminalWhateverHadTheFocus() async {
+        for chinese in [false, true] {
+            let terminal = Terminal()
+            terminal.chinese = chinese
+            let result = await run("Get-Date", in: terminal)
+            XCTAssertNil(result.isError)
+            XCTAssertEqual(terminal.ran, ["Get-Date"], "Input method in Chinese: \(chinese)")
+            XCTAssertEqual(terminal.mail, "")
+        }
+    }
+
+    func testCommandIsNotTypedIntoAnotherWindow() async {
+        let terminal = Terminal()
+        terminal.opensOnClick = false
+        let result = await run("Get-Date", in: terminal)
+        XCTAssertEqual(result.isError, true)
+        XCTAssertEqual(terminal.mail, "3746 zhongwen ", "only the test text")
+        XCTAssertEqual(terminal.keys, [], "<Esc> closes a mail, <Enter> may send something")
+    }
+
+    func testCommandIsNotRunWhileTheInputMethodStaysChinese() async {
+        let terminal = Terminal()
+        (terminal.chinese, terminal.switches) = (true, false)
+        let result = await run("Get-Date", in: terminal)
+        XCTAssertEqual(result.isError, true)
+        XCTAssertEqual(terminal.ran, [])
+    }
+
+    func testCommandIsNotSentAfterTheUserClicks() async {
+        let terminal = Terminal()
+        terminal.userClicksDuring = "Get-Date"
+        let result = await run("Get-Date", in: terminal)
+        XCTAssertEqual(result.isError, true)
+        XCTAssertEqual(terminal.ran, [])
+    }
+
+    func testOnlyOneLineOfASCIICanBeRun() async {
+        for command in ["", "echo 中", "dir\ndir"] {
+            let terminal = Terminal()
+            let result = await run(command, in: terminal)
+            XCTAssertEqual(result.isError, true)
+            XCTAssertFalse(terminal.isInFront)
         }
     }
 

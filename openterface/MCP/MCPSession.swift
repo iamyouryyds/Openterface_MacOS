@@ -48,11 +48,11 @@ final class MCPSession {
             serverInfo: MCPImplementation(name: "openterface", version: "1.0.0"),
             instructions: """
             Openterface MCP Server provides remote control of a target computer via KVM hardware.
-            Tools: capture_screen, move_mouse, left_click, right_click, double_click,
-            type_text, press_key, drag, scroll, ocr_screen, get_device_status, switch_usb,
-            edid_info, edid_set, firmware_upgrade, firmware_flash_local, firmware_verify.
-            Mouse coordinates are normalized 0.0-1.0. Use capture_screen before clicking.
+            Mouse coordinates are pixels in the last screenshot. Use capture_screen before clicking.
             Calls run immediately without confirmation: check the result with capture_screen after each important step.
+            Before typing, check in a screenshot that the right window has the focus and that its input method is in
+            English mode: Chinese users mostly leave it in Chinese mode. Run commands on Windows with run_command, which
+            takes care of both.
             Call firmware_upgrade, firmware_flash_local and edid_set only when the user explicitly asks for it.
             """
         )

@@ -330,6 +330,7 @@ final class MCPServer {
         toolRegistry.register(MCPTypeTextTool())
         toolRegistry.register(MCPPressKeyTool())
         toolRegistry.register(MCPPasteTextTool(registry: toolRegistry))
+        toolRegistry.register(MCPRunCommandTool(registry: toolRegistry))
         toolRegistry.register(MCPDragTool())
         toolRegistry.register(MCPScrollTool())
         toolRegistry.register(MCPRunActionsTool(registry: toolRegistry))

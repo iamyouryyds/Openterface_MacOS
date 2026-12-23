@@ -15,7 +15,7 @@ final class MCPToolRegistry {
     private let isTargetInputReady: () async -> Bool
     static let inputTools: Set<String> = [
         "move_mouse", "left_click", "right_click", "double_click", "drag", "scroll", "type_text", "press_key",
-        "paste_text", "run_actions"
+        "paste_text", "run_command", "run_actions"
     ]
 
     init(isTargetInputReady: @escaping () async -> Bool = MCPToolRegistry.queryTargetInput) {
