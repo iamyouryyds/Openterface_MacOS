@@ -555,7 +555,9 @@ class PlayerView: NSView, NSWindowDelegate {
 
         if UserSettings.shared.MouseControl == .absolute {
             if UserSettings.shared.isAbsoluteModeMouseHide {
-                NSCursor.hide()
+                // NSCursor counts the calls, and in full screen macOS reports the mouse as entering again whenever the
+                // menu bar or the toolbar appears.
+                if !AppStatus.isCursorHidden { NSCursor.hide() }
                 AppStatus.isCursorHidden = true
             } else {
                 NSCursor.unhide()
@@ -580,6 +582,7 @@ class PlayerView: NSView, NSWindowDelegate {
         
         if UserSettings.shared.MouseControl == .absolute {
             NSCursor.unhide()
+            AppStatus.isCursorHidden = false
         }
 
         if UserSettings.shared.MouseControl == .relativeEvents && AppStatus.isFouceWindow {

@@ -85,7 +85,8 @@ final class VNCInteractiveView: NSView {
         AppStatus.isMouseInView = true
 
         if UserSettings.shared.isAbsoluteModeMouseHide {
-            NSCursor.hide()
+            // NSCursor counts the calls, see PlayerView
+            if !AppStatus.isCursorHidden { NSCursor.hide() }
             AppStatus.isCursorHidden = true
         } else {
             NSCursor.unhide()

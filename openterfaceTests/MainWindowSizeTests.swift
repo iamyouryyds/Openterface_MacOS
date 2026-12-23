@@ -108,6 +108,44 @@ final class MainWindowSizeTests: XCTestCase {
         XCTAssertEqual(window.frame, before)
     }
 
+    /// In full screen macOS reports the mouse as entering again whenever the menu bar or the toolbar appears.
+    func testCursorIsBackAfterTheMouseLeavesTheVideo() throws {
+        func find(_ view: NSView) -> PlayerView? { view as? PlayerView ?? view.subviews.lazy.compactMap(find).first }
+        let player = try XCTUnwrap(NSApp.windows.lazy.compactMap { $0.contentView.flatMap(find) }.first)
+        let event = try XCTUnwrap(NSEvent.enterExitEvent(with: .mouseEntered, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: 0,
+                                                         context: nil, eventNumber: 0, trackingNumber: 0, userData: nil))
+        let previous = (UserSettings.shared.MouseControl, UserSettings.shared.isAbsoluteModeMouseHide, AppStatus.isMouseInView, AppStatus.isCursorHidden)
+        let cursor: AnyClass = try XCTUnwrap(object_getClass(NSCursor.self))
+        func countCalls() throws {
+            for (call, counted) in [(#selector(NSCursor.hide as () -> Void), #selector(NSCursor.countedHide)), (#selector(NSCursor.unhide as () -> Void), #selector(NSCursor.countedUnhide))] {
+                method_exchangeImplementations(try XCTUnwrap(class_getInstanceMethod(cursor, call)), try XCTUnwrap(class_getInstanceMethod(cursor, counted)))
+            }
+        }
+        try countCalls()
+        defer {
+            try? countCalls()
+            (UserSettings.shared.MouseControl, UserSettings.shared.isAbsoluteModeMouseHide, AppStatus.isMouseInView, AppStatus.isCursorHidden) = previous
+        }
+        (UserSettings.shared.MouseControl, UserSettings.shared.isAbsoluteModeMouseHide, AppStatus.isCursorHidden) = (.absolute, true, false)
+        NSCursor.hidden = 0
+        for _ in 1...2 {
+            for _ in 1...3 { player.mouseEntered(with: event) }
+            XCTAssertEqual(NSCursor.hidden, 1)
+            player.mouseExited(with: event)
+            XCTAssertEqual(NSCursor.hidden, 0, "NSCursor counts, so the cursor would stay hidden")
+        }
+    }
+
+    func testMenuBarShowsOnlyTheIcon() throws {
+        let statusBar = StatusBarManager()
+        statusBar.setupStatusBar()
+        defer { statusBar.removeStatusBar() }
+        RunLoop.main.run(until: Date() + 2)
+        let button = try XCTUnwrap(statusBar.statusBarItem.button)
+        XCTAssertEqual(button.title, "", "a changing number moved the other icons")
+        XCTAssertNotNil(button.image)
+    }
+
     /// A restart shows a logo on black, which the app enlarged like a small video mode. It stayed that way afterwards,
     /// in a window as well as in full screen.
     func testPictureIsWholeAgainAfterTheTargetRestarts() throws {
@@ -291,4 +329,10 @@ final class MainWindowSizeTests: XCTestCase {
         window.setFrame(NSRect(origin: .zero, size: size), display: false)
         XCTAssertEqual(delegate.windowWillResize(window, to: NSSize(width: 960, height: 540)), size)
     }
+}
+
+private extension NSCursor {
+    static var hidden = 0
+    @objc class func countedHide() { hidden += 1 }
+    @objc class func countedUnhide() { hidden = max(hidden - 1, 0) }
 }
