@@ -225,7 +225,7 @@ enum AIInputRouter {
         HostManager.shared.handleAbsoluteMouseAction(x: x, y: y, mouseEvent: 0x00, wheelMovement: 0x00)
     }
 
-    static func sendText(_ text: String) {
+    static func sendText(_ text: String, fast: Bool = false) {
         guard !text.isEmpty else { return }
 
         if AppStatus.activeConnectionProtocol == .vnc {
@@ -239,7 +239,7 @@ enum AIInputRouter {
             return
         }
 
-        KeyboardManager.shared.sendTextToKeyboard(text: text)
+        KeyboardManager.shared.sendTextToKeyboard(text: text, fast: fast)
     }
 
     static func sendShortcut(keyCode: UInt16, modifiers: NSEvent.ModifierFlags) -> Bool {

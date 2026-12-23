@@ -69,6 +69,7 @@ class MouseManager: MouseManagerProtocol {
     private var pendingMouseEvents: [MouseEventQueueItem] = []
     private let maxQueueSize = 10
     private var isProcessingQueue = false
+    private var lastSentButtons: UInt8 = 0
     
     // Queue monitoring (size tracking - metrics calculated and displayed in InputMonitorManager)
     private var peakQueueSize: Int = 0
@@ -170,7 +171,11 @@ class MouseManager: MouseManagerProtocol {
         mouseEventQueue.async { [weak self] in
             guard let self = self else { return }
             
-            self.pendingMouseEvents.append(event)
+            if let merged = self.mergedWithLastPendingEvent(event) {
+                self.pendingMouseEvents[self.pendingMouseEvents.count - 1] = merged
+            } else {
+                self.pendingMouseEvents.append(event)
+            }
             let currentSize = self.pendingMouseEvents.count
             
             // Track peak queue size (keep accumulating, don't reset here)
@@ -190,6 +195,19 @@ class MouseManager: MouseManagerProtocol {
         }
     }
     
+    /// The Mac reports the mouse more often than it is sent. An absolute position is outdated once the next one
+    /// is known, so sending each of them would leave the target's cursor behind the hand.
+    /// Returns nil if the last pending event has to be sent as it is: a button must change where it was clicked.
+    private func mergedWithLastPendingEvent(_ event: MouseEventQueueItem) -> MouseEventQueueItem? {
+        guard event.isAbsolute, let last = pendingMouseEvents.last, last.isAbsolute, last.mouseEvent == event.mouseEvent else { return nil }
+        let buttonsBefore = pendingMouseEvents.dropLast().last?.mouseEvent ?? lastSentButtons
+        let wheel = last.wheelMovement + event.wheelMovement
+        // One report scrolls by at most 127, after scrollWheelEventDeltaMapping divided it by 2.5.
+        guard last.mouseEvent == buttonsBefore, abs(wheel) <= 317 else { return nil }
+        return MouseEventQueueItem(deltaX: 0, deltaY: 0, mouseEvent: event.mouseEvent, wheelMovement: wheel, isDragged: false,
+                                   timestamp: event.timestamp, isAbsolute: true, absoluteX: event.absoluteX, absoluteY: event.absoluteY)
+    }
+
     /// Determine if an input event should be throttled based on the Hz limit
     /// Returns true if event should be dropped, false if it should be enqueued
     /// Uses NSLock to ensure thread-safe access to the throttle timer
@@ -224,7 +242,8 @@ class MouseManager: MouseManagerProtocol {
         
         let originalCount = pendingMouseEvents.count
         
-        // Separate absolute and relative events
+        // Separate absolute and relative events. Absolute moves were merged when they were queued,
+        // so only button changes and scrolling are left, and those must reach the target.
         var absoluteEvents: [MouseEventQueueItem] = []
         var relativeEvents: [MouseEventQueueItem] = []
         
@@ -239,69 +258,7 @@ class MouseManager: MouseManagerProtocol {
             logger.log(content: "Queue overflow detected. Absolute: \(absoluteEvents.count), Relative: \(relativeEvents.count). Applying smooth dropping...")
         }
         
-        // Strategy 1: Smart dropping for absolute events - prioritize dropping small deltas
-        if absoluteEvents.count > maxQueueSize / 2 {
-            let keepCount = maxQueueSize / 3
-            let dropCount = absoluteEvents.count - keepCount
-            
-            // Separate small delta and large delta absolute events
-            var smallDeltaEvents: [(index: Int, event: MouseEventQueueItem)] = []
-            var largeDeltaEvents: [(index: Int, event: MouseEventQueueItem)] = []
-            
-            for (index, event) in absoluteEvents.enumerated() {
-                guard let absX = event.absoluteX, let absY = event.absoluteY else {
-                    largeDeltaEvents.append((index, event))
-                    continue
-                }
-                
-                // Calculate delta from previous event if available
-                if index > 0, let prevX = absoluteEvents[index - 1].absoluteX, 
-                   let prevY = absoluteEvents[index - 1].absoluteY {
-                    let deltaX = abs(absX - prevX)
-                    let deltaY = abs(absY - prevY)
-                    
-                    // Small delta: both x and y changes are less than 10 pixels
-                    if deltaX < 10 && deltaY < 10 {
-                        smallDeltaEvents.append((index, event))
-                    } else {
-                        largeDeltaEvents.append((index, event))
-                    }
-                } else {
-                    // First event or can't calculate delta - treat as large
-                    largeDeltaEvents.append((index, event))
-                }
-            }
-            
-            var eventsToKeep: [MouseEventQueueItem] = []
-            var actualDropCount = 0
-            
-            // Drop small delta events first
-            if smallDeltaEvents.count >= dropCount {
-                // We have enough small delta events to drop
-                let smallToKeep = smallDeltaEvents.count - dropCount
-                eventsToKeep.append(contentsOf: smallDeltaEvents.suffix(smallToKeep).map { $0.event })
-                eventsToKeep.append(contentsOf: largeDeltaEvents.map { $0.event })
-                actualDropCount = dropCount
-                if logger.MouseEventPrint {
-                    logger.log(content: "Dropped \(dropCount) small-delta absolute events (Δ<10px), kept \(keepCount) events")
-                }
-            } else {
-                // Drop all small delta events, then drop oldest large delta events
-                let remainingDrops = dropCount - smallDeltaEvents.count
-                let largeDeltasToKeep = max(0, largeDeltaEvents.count - remainingDrops)
-                eventsToKeep.append(contentsOf: largeDeltaEvents.suffix(largeDeltasToKeep).map { $0.event })
-                actualDropCount = smallDeltaEvents.count + (largeDeltaEvents.count - largeDeltasToKeep)
-                if logger.MouseEventPrint {
-                    logger.log(content: "Dropped \(smallDeltaEvents.count) small-delta + \(remainingDrops) oldest absolute events, kept \(keepCount) events")
-                }
-            }
-            
-            // Sort by timestamp to maintain order
-            absoluteEvents = eventsToKeep.sorted { $0.timestamp < $1.timestamp }
-            droppedEventCount += actualDropCount
-        }
-        
-        // Strategy 2: Smart merging for relative movement events
+        // Smart merging for relative movement events
         if relativeEvents.count > 1 {
             // Separate movement and action events
             var pureMovements: [MouseEventQueueItem] = []
@@ -479,6 +436,7 @@ class MouseManager: MouseManagerProtocol {
             
             while !self.pendingMouseEvents.isEmpty {
                 let event = self.pendingMouseEvents.removeFirst()
+                self.lastSentButtons = event.mouseEvent
                 
                 // Process events directly on the queue thread (not on main thread)
                 if event.isAbsolute {
@@ -1085,12 +1043,6 @@ class MouseManager: MouseManagerProtocol {
     func handleAbsoluteMouseAction(x: Int, y: Int, mouseEvent: UInt8 = 0x00, wheelMovement: Int = 0x00) {
         // Skip mouse events if in keyboard only mode
         if UserSettings.shared.controlMode == .keyboardOnly {
-            return
-        }
-        
-        // Apply throttling at output stage
-        if shouldThrottleInputEvent() {
-            throttledEventDropCount += 1
             return
         }
         

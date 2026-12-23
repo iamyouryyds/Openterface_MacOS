@@ -1210,9 +1210,15 @@ class KeyboardManager: ObservableObject, KeyboardManagerProtocol {
     }
 
     func sendTextToKeyboard(text:String) {
+        sendTextToKeyboard(text: text, fast: false)
+    }
+
+    /// `fast` types about twice as fast, but only a console kept up with it: Windows Notepad reads about 43 characters
+    /// a second and lost some.
+    func sendTextToKeyboard(text:String, fast: Bool) {
         // @Published state is main-thread only; hop there if a caller is not.
         guard Thread.isMainThread else {
-            DispatchQueue.main.async { self.sendTextToKeyboard(text: text) }
+            DispatchQueue.main.async { self.sendTextToKeyboard(text: text, fast: fast) }
             return
         }
         guard !isPastingText else {
@@ -1268,14 +1274,7 @@ class KeyboardManager: ObservableObject, KeyboardManagerProtocol {
             mapper.releaseKey(keys: pressedKeysSnapshot)
             usleep(2_000)
 
-            var cancelledAtIndex: Int? = nil
-            var lastProgress: Double = 0
-            for (index, charString) in textArray.enumerated() {
-                if self.isPasteCancellationRequested {
-                    cancelledAtIndex = index
-                    break
-                }
-
+            let strokes = textArray.map { charString in
                 let key:UInt16 = UInt16(mapper.fromCharToKeyCode(char: UInt16(charString)))
                 let char = Character(String(UnicodeScalar(charString)))
 
@@ -1286,12 +1285,27 @@ class KeyboardManager: ObservableObject, KeyboardManagerProtocol {
                 if savedShift || needsShift {
                     modifiers.insert(.shift)
                 }
+                return (key: key, modifiers: modifiers)
+            }
+
+            var cancelledAtIndex: Int? = nil
+            var lastProgress: Double = 0
+            for (index, stroke) in strokes.enumerated() {
+                if self.isPasteCancellationRequested {
+                    cancelledAtIndex = index
+                    break
+                }
 
                 // A Windows target got every character at 8 ms per report and lost some at 5 ms.
-                mapper.pressKey(keys: [key], modifiers: modifiers)
+                mapper.pressKey(keys: [stroke.key], modifiers: stroke.modifiers)
                 usleep(10_000)
-                mapper.releaseKey(keys: pressedKeysSnapshot)
-                usleep(10_000)
+                // When typing fast the next press also releases this key. The same key has to go up first, and so
+                // does any key before Shift changes: Windows lost capitals when both were in one report.
+                let next = index + 1 < total ? strokes[index + 1] : stroke
+                if !fast || next.key == stroke.key || next.modifiers != stroke.modifiers {
+                    mapper.releaseKey(keys: pressedKeysSnapshot)
+                    usleep(10_000)
+                }
 
                 lastProgress = Double(index + 1) / Double(total)
                 DispatchQueue.main.async { [weak self] in

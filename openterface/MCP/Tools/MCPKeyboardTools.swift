@@ -28,10 +28,14 @@ final class MCPTypeTextTool: MCPToolHandler {
             return MCPCallToolResult(content: [.text("Nothing typed: '\(character)' is not on the keyboard, only ASCII can be typed")], isError: true)
         }
 
+        return await Self.type(text)
+    }
+
+    static func type(_ text: String, fast: Bool = false) async -> MCPCallToolResult {
         await waitUntilTyped()
         await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
             DispatchQueue.global(qos: .userInitiated).async {
-                AIInputRouter.sendText(text)
+                AIInputRouter.sendText(text, fast: fast)
                 continuation.resume()
             }
         }
@@ -41,26 +45,53 @@ final class MCPTypeTextTool: MCPToolHandler {
     }
 }
 
-// MARK: - Set Clipboard Text Tool
+// MARK: - Paste Text Tool
 
-/// The KVM has no clipboard channel and its keyboard has no key for Chinese, so the text is typed as ASCII
-/// into a PowerShell command on the target, which puts it on the clipboard there.
-final class MCPSetClipboardTextTool: MCPToolHandler {
-    private static let receiver = #"powershell -noprofile -c "$t='';while($l=Read-Host){$t+=$l};Set-Clipboard ([regex]::Unescape($t))""#
+/// The KVM has no clipboard channel and its keyboard has no key for Chinese, so the text is typed as ASCII and
+/// decoded on the target: by a page in Edge, which every Windows has and which needs no rights, else by PowerShell,
+/// which companies often block. Every step first checks on the screen that the last one worked: without the Run
+/// dialog the command would be typed into the user's window.
+final class MCPPasteTextTool: MCPToolHandler {
+    private unowned let registry: MCPToolRegistry
+    private let typeFast: (String) async -> Void
+    private static let runDialog = ["typethenameofaprogram", "打开相应的程序"]
+    /// What the page in Edge shows while its window is in front. Behind another window it shows PasteIdle.
+    private static let pageInFront = ["pasteready", "pastedone", "pastefailed"]
+    private static let programNotFound = ["windowscannotfind", "找不到文件"]
+    private var edgeIsOpen = false
+    /// How long a slow computer may take to start a program.
+    private let patience: TimeInterval
+    private var lastScreen = ""
 
     let definition = MCPToolDefinition(
-        name: "set_clipboard_text",
+        name: "paste_text",
         description: """
-        Put any text, including Chinese, on the clipboard of a logged-in Windows target. Start the receiver there first: \
-        press <Win+R>, check that the input method is in English mode, type `\(receiver)`, press <Enter>, and check that \
-        the new window is in English mode too. This tool types the text into that window as ASCII escapes, after which \
-        the window closes. Then focus the destination and press <Ctrl+V>. Use type_text for ASCII text.
+        Paste any text, including Chinese, at the cursor of a logged-in Windows target and return a screenshot. Click into \
+        the destination's text first. The call does the rest: it types the encoded text into an Edge window, or into \
+        PowerShell when Edge does not work, copies it there, and presses <Ctrl+V> in the destination. It switches the \
+        input method to English itself, replaces the target's clipboard, and stops with an error when a step does not \
+        show on the screen. Opening Edge takes most of the time: when more texts follow, set keep_open in every call but \
+        the last. Use type_text for ASCII text.
         """,
         inputSchema: MCPInputSchema(
-            properties: ["text": AnyCodable(["type": "string", "description": "The text to put on the target's clipboard"])],
+            properties: [
+                "text": AnyCodable(["type": "string", "description": "The text to paste. An empty text only closes the window that keep_open left"]),
+                "keep_open": AnyCodable(["type": "boolean", "description": "Leave the Edge window open for the next call. Default false"])
+            ],
             required: ["text"]
         )
     )
+
+    init(registry: MCPToolRegistry, patience: TimeInterval = 30, typeFast: @escaping (String) async -> Void = { _ = await MCPTypeTextTool.type($0, fast: true) }) {
+        self.registry = registry
+        self.patience = patience
+        self.typeFast = typeFast
+    }
+
+    /// Compares the length, so that a lost key cannot paste a wrong text or what was on the clipboard before.
+    static func receiver(length: Int) -> String {
+        #"powershell -noprofile -c "$t='';while($l=Read-Host PasteReady){$t+=$l};if($t.length -eq \#(length)){Set-Clipboard ([regex]::Unescape($t))}else{Read-Host PasteFailed}""#
+    }
 
     /// `text` in .NET regex escapes, in lines short enough for a console that never end inside an escape.
     static func escapedLines(_ text: String) -> [String] {
@@ -80,12 +111,200 @@ final class MCPSetClipboardTextTool: MCPToolHandler {
         return lines
     }
 
+    /// A page that collects the keys of `message`, checks their number, and copies the decoded text. It has no text
+    /// field, so no input method gets in the way. Its large title tells whether the window is in front, and says
+    /// PasteDone only from the copy itself: without it <Ctrl+V> would paste what the user copied before.
+    static let page = """
+        data:text/html,<h1 id=m></h1><script>r='Ready';t='';\
+        setInterval(()=>m.innerText='Paste'+(document.hasFocus()?r:'Idle'),99);\
+        document.oncopy=e=>{e.clipboardData.setData('text/plain',s);e.preventDefault();r='Done'};\
+        onkeydown=e=>{k=e.key;if(k=='Enter'){[n,b]=t.split(',');t='';r='Failed';if(b.length==n){\
+        s=new TextDecoder('utf-16le').decode(Uint8Array.from(atob(b),c=>c.charCodeAt()));\
+        document.execCommand('copy')}}else if(!k[1]){r='Ready';t+=k}}</script>
+        """
+
+    static func message(_ text: String) -> String {
+        let windowsLines = text.replacingOccurrences(of: "\r\n", with: "\n").replacingOccurrences(of: "\n", with: "\r\n")
+        let encoded = windowsLines.data(using: .utf16LittleEndian)!.base64EncodedString()
+        return "\(encoded.count),\(encoded)\n"
+    }
+
+    private struct Failure: LocalizedError {
+        let errorDescription: String?
+    }
+
     func execute(arguments: [String: Any]) async -> MCPCallToolResult {
-        guard let text = arguments["text"] as? String, !text.isEmpty else {
-            return MCPCallToolResult(content: [.text("Invalid arguments: text (non-empty string) required")], isError: true)
+        guard let text = arguments["text"] as? String else {
+            return MCPCallToolResult(content: [.text("Invalid arguments: text (string) required")], isError: true)
+        }
+        if text.isEmpty {
+            if await switchToEdge() { await leaveEdge(open: false) }
+            return await result("The window is closed.", isError: nil)
+        }
+
+        do {
+            if try await !copyFromEdge(text, keepOpen: arguments["keep_open"] as? Bool ?? false) {
+                try await copyFromPowerShell(text)
+            }
+        } catch {
+            return await result("Nothing pasted: \(error.localizedDescription).", isError: true)
+        }
+
+        await press("<Ctrl+V>")
+        try? await Task.sleep(nanoseconds: 500_000_000)
+        return await result("Pressed <Ctrl+V> with the \(text.count) characters on the clipboard. Check in the screenshot that they arrived.", isError: nil)
+    }
+
+    private func openRunDialog() async throws {
+        await press("<Win+R>")
+        guard await screenShows(Self.runDialog) else {
+            throw Failure(errorDescription: "the Run dialog did not open. This works on a logged-in Windows in English or Simplified Chinese")
+        }
+        guard await switchToEnglish(clearingWith: "<Ctrl+A>") else {
+            await press("<Esc>")
+            throw Failure(errorDescription: "the input method did not switch to English with <Ctrl+Space>")
+        }
+    }
+
+    /// Returns false when Edge cannot be used, with its window closed again.
+    private func copyFromEdge(_ text: String, keepOpen: Bool) async throws -> Bool {
+        if await !switchToEdge() {
+            guard try await openEdge() else { return false }
+        }
+        for typeMessage in [typeFast, type] {
+            await typeMessage(Self.message(text))
+            if await screenShows(["pastedone", "pastefailed"], within: 5), lastScreen.contains("pastedone") {
+                await leaveEdge(open: keepOpen)
+                return true
+            }
+        }
+        await leaveEdge(open: false)
+        return false
+    }
+
+    /// Finds the window that an earlier call left open, without typing anything into the others.
+    private func switchToEdge() async -> Bool {
+        guard edgeIsOpen else { return false }
+        for tabs in ["Tab", "Tab+Tab", "Tab+Tab+Tab"] {
+            await press("<Alt+\(tabs)>")
+            if await screenShows(Self.pageInFront, within: 1) { return true }
+            await press("<Alt+Tab>")
+        }
+        edgeIsOpen = false
+        return false
+    }
+
+    private func openEdge() async throws -> Bool {
+        try await openRunDialog()
+        // InPrivate keeps the text out of the browser's history.
+        await type("msedge --inprivate --new-window data:,PasteHere")
+        guard await screenShows(["pastehere"]) else {
+            await press("<Esc>")
+            return false
+        }
+        await press("<Enter>")
+        guard await screenShows(["pastehere"] + Self.programNotFound, without: Self.runDialog, within: patience) else { return false }
+        guard lastScreen.contains("pastehere") else {
+            // Closes the message and the Run dialog that comes back after it.
+            await press("<Esc> <Esc>")
+            return false
+        }
+
+        await press("<Ctrl+L>")
+        if await switchToEnglish(clearingWith: "<Ctrl+A>") {
+            await type(Self.page)
+            // Delete removes what the address bar may have completed.
+            await press("<Delete> <Enter>")
+            edgeIsOpen = await screenShows(["pasteready"], within: patience)
+        }
+        if !edgeIsOpen { await press("<Ctrl+W>") }
+        return edgeIsOpen
+    }
+
+    /// Goes back to the window from where Edge was opened or switched to.
+    private func leaveEdge(open: Bool) async {
+        await press(open ? "<Alt+Tab>" : "<Ctrl+W>")
+        edgeIsOpen = open
+    }
+
+    private func copyFromPowerShell(_ text: String) async throws {
+        try await openRunDialog()
+        let lines = Self.escapedLines(text)
+        await type(Self.receiver(length: lines.joined().count))
+        guard await screenShows(["pastefailed"]) else {
+            await press("<Esc>")
+            throw Failure(errorDescription: "the command did not arrive in the Run dialog")
+        }
+
+        await press("<Enter>")
+        guard await screenShows(["pasteready"], within: patience) else {
+            throw Failure(errorDescription: "neither Edge nor PowerShell could be used")
+        }
+        guard await switchToEnglish(clearingWith: "<Esc>") else {
+            await press("<Enter> <Enter>")
+            throw Failure(errorDescription: "the input method did not switch to English with <Ctrl+Space>")
         }
         // The empty line ends the receiver's loop.
-        return await MCPTypeTextTool().execute(arguments: ["text": Self.escapedLines(text).joined(separator: "\n") + "\n\n"])
+        await typeFast(lines.joined(separator: "\n") + "\n\n")
+        guard await windowCloses() else {
+            await press("<Enter> <Enter>")
+            throw Failure(errorDescription: "some keys were lost on the way. Try again")
+        }
+    }
+
+    private func type(_ text: String) async {
+        _ = await registry.handler(for: "type_text")?.execute(arguments: ["text": text])
+    }
+
+    private func press(_ keys: String) async {
+        _ = await registry.handler(for: "press_key")?.execute(arguments: ["keys": keys])
+    }
+
+    /// The text on the screen in lower case and without spaces, which OCR does not place reliably.
+    private func readScreen() async -> String {
+        // Let the target draw what was sent, and the video show it.
+        try? await Task.sleep(nanoseconds: 300_000_000)
+        let content = await registry.handler(for: "ocr_screen")?.execute(arguments: [:]).content ?? []
+        lastScreen = content.map { if case .text(let text) = $0 { return text } else { return "" } }.joined().lowercased().filter { !$0.isWhitespace }
+        return lastScreen
+    }
+
+    private func screenShows(_ words: [String], without others: [String] = [], within seconds: TimeInterval = 5) async -> Bool {
+        let deadline = Date() + seconds
+        repeat {
+            let screen = await readScreen()
+            if words.contains(where: screen.contains), !others.contains(where: screen.contains) { return true }
+        } while Date() < deadline
+        return false
+    }
+
+    /// A Chinese input method turns this pinyin into 中文. In English mode it stays as it was typed.
+    private func switchToEnglish(clearingWith clear: String) async -> Bool {
+        for _ in 1...2 {
+            let before = lastScreen.components(separatedBy: "中文").count
+            await type("zhongwen ")
+            let deadline = Date() + 5
+            while !(await readScreen()).contains("zhongwen"), lastScreen.components(separatedBy: "中文").count <= before, Date() < deadline {}
+            await press(clear)
+            if lastScreen.contains("zhongwen") { return true }
+            await press("<Ctrl+Space>")
+        }
+        return false
+    }
+
+    private func windowCloses() async -> Bool {
+        let deadline = Date() + 5
+        while Date() < deadline {
+            let screen = await readScreen()
+            if screen.contains("pastefailed") { return false }
+            if !screen.contains("pasteready") { return true }
+        }
+        return false
+    }
+
+    private func result(_ message: String, isError: Bool?) async -> MCPCallToolResult {
+        let screenshot = await registry.handler(for: "capture_screen")?.execute(arguments: [:]).content ?? []
+        return MCPCallToolResult(content: [.text(message)] + screenshot, isError: isError)
     }
 }
 
@@ -120,14 +339,16 @@ enum MCPKeyChord {
         guard chord.hasPrefix("<"), chord.hasSuffix(">") else {
             throw ParseError(errorDescription: "'\(chord)' is not a key like <Enter> or <Ctrl+C>. Use type_text for text.")
         }
-        let parts = chord.dropFirst().dropLast().split(separator: "+", omittingEmptySubsequences: false).map { $0.uppercased() }
-        let held = try parts.dropLast().map { part in
+        var parts = chord.dropFirst().dropLast().split(separator: "+", omittingEmptySubsequences: false).map { $0.uppercased() }
+        // <Alt+Tab+Tab> presses Tab twice while Alt is held.
+        let key = parts.removeLast(), repeats = parts.reversed().prefix { $0 == key }.count
+        let held = try parts.dropLast(repeats).map { part in
             guard let modifier = modifiers[part] else {
                 throw ParseError(errorDescription: "Unknown modifier '\(part)' in \(chord). Use Ctrl, Shift, Alt, Win or Cmd.")
             }
             return modifier
         }
-        return held.map { "<\($0)>" } + [try token(for: parts[parts.count - 1], in: chord)] + held.reversed().map { "</\($0)>" }
+        return held.map { "<\($0)>" } + Array(repeating: try token(for: key, in: chord), count: repeats + 1) + held.reversed().map { "</\($0)>" }
     }
 
     private static func token(for name: String, in chord: Substring) throws -> String {

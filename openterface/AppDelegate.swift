@@ -47,8 +47,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     /// The display the main window is on.
     var windowDisplayID: CGDirectDisplayID?
     private var isFullScreen = false
+    private var frameBeforeZoom: NSRect?
     private var shouldRestoreAspectRatioAfterLiveResize = false
-    private var liveResizeAxis: LiveResizeAxis?
+    /// The window's size when the user started to drag its edge or corner, the area it has to stay in and its largest size there.
+    private var liveResize: (startSize: NSSize, area: NSRect, maxSize: NSSize)?
     private var isShowingProtocolErrorAlert = false
     private var lastProtocolErrorAlertKey: String?
 
@@ -100,8 +102,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         }
 
         let axis: LiveResizeAxis
-        if let liveResizeAxis {
-            axis = liveResizeAxis
+        if let start = liveResize?.startSize {
+            // Follow the direction in which the mouse has moved further.
+            axis = abs(baseSize.width - start.width) >= abs(baseSize.height - start.height) * ratio ? .width : .height
         } else if isFullScreen {
             // Fill as much of the screen as the ratio allows, whatever size the window has now.
             axis = baseSize.width / ratio + toolbarHeight <= baseSize.height ? .width : .height
@@ -122,16 +125,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     private func logResizeEvent(_ event: String, window: NSWindow, extra: String = "") {
         let identifier = window.identifier?.rawValue ?? "nil"
         let suffix = extra.isEmpty ? "" : " \(extra)"
-        let axisDescription: String
-        switch liveResizeAxis {
-        case .width:
-            axisDescription = "width"
-        case .height:
-            axisDescription = "height"
-        case nil:
-            axisDescription = "nil"
-        }
-        logger.log(content: "[ResizeDebug] \(event) id=\(identifier) inLiveResize=\(window.inLiveResize) frame={\(frameSummary(window.frame))} content={\(frameSummary(window.contentLayoutRect))} aspect=\(aspectSummary(window.contentAspectRatio)) lock=\(UserSettings.shared.isAspectRatioLocked) axis=\(axisDescription) pendingUpdate=\(pendingWindowSizeUpdateAfterResize) restoreAspect=\(shouldRestoreAspectRatioAfterLiveResize)\(suffix)")
+        logger.log(content: "[ResizeDebug] \(event) id=\(identifier) inLiveResize=\(window.inLiveResize) frame={\(frameSummary(window.frame))} content={\(frameSummary(window.contentLayoutRect))} aspect=\(aspectSummary(window.contentAspectRatio)) lock=\(UserSettings.shared.isAspectRatioLocked) pendingUpdate=\(pendingWindowSizeUpdateAfterResize) restoreAspect=\(shouldRestoreAspectRatioAfterLiveResize)\(suffix)")
     }
     
     //Use half of the screen width as initial window width
@@ -555,19 +549,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
                     // Allow window resizing but maintain aspect ratio
                     window.styleMask.insert(.resizable)
 
-                    let toolbarHeight = window.frame.height - window.contentLayoutRect.height
-                    let fullInitialSize = NSSize(width: initialContentSize.width, height: initialContentSize.height + toolbarHeight)
-                    let initialFrame = NSRect(x: 0, y: 0, width: fullInitialSize.width, height: fullInitialSize.height)
-
-                    logger.log(content: "InitialContentSize: \(initialContentSize), fullInitialSize: \(fullInitialSize), initialContentSize with toolbar: \(initialFrame.size)")
-                    window.setFrame(initialFrame, display: false)
-                    refreshNativeAspectRatioLock(for: window, constrainedFrameSize: fullInitialSize)
-                    
-                    // // Set minimum size to prevent too small windows
-                    // window.minSize = NSSize(width: aspectRatio.width / 2, height: aspectRatio.height / 2)
-                    // // Set maximum size to something reasonable (2x initial size)
-                    // window.maxSize = NSSize(width: aspectRatio.width * 2, height: aspectRatio.height * 2)
-                    window.center()
+                    // The size updateWindowSize gives it when the video arrives, so that it does not change then
+                    if let desktop = (window.screen ?? NSScreen.main)?.visibleFrame {
+                        window.setFrame(centeredFrame(for: window, fitting: defaultWindowSize(on: desktop), on: desktop), display: false)
+                    }
+                    refreshNativeAspectRatioLock(for: window)
                     windowDisplayID = displayID(of: window.screen ?? NSScreen.main)
                     
                     // Apply always on top setting if enabled
@@ -744,7 +730,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         parallelManager.toggleParallelMode()
         // Update menu title immediately
         updateParallelMenuItemTitle()
-        NotificationCenter.default.post(name: Notification.Name("ParallelModeChanged"), object: nil)
     }
 
     @objc func setTargetPlacementLeftMenu(_ sender: NSMenuItem) {
@@ -830,32 +815,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         // Get screen size
         guard let screen = window.screen ?? NSScreen.main else { return }
         let screenFrame = screen.visibleFrame
-        
-        // Calculate new window size
-        let targetSize = NSSize(
-            width: screenFrame.width * 0.6,
-            height: screenFrame.height * 0.6
-        )
-        
-        // Calculate appropriate size
-        let newSize = WindowUtils.shared.calculateConstrainedWindowSize(for: window, targetSize: targetSize, initialContentSize: self.initialContentSize)
-        
-        // Calculate center position
-        let newX = screenFrame.origin.x + (screenFrame.width - newSize.width) / 2
-        let newY = screenFrame.origin.y + (screenFrame.height - newSize.height) / 2
-        
-        // Set window size and position
-        let newFrame = NSRect(
-            x: newX,
-            y: newY,
-            width: newSize.width,
-            height: newSize.height
-        )
+        let newFrame = centeredFrame(for: window, fitting: isMaximized(window) ? screenFrame.size : defaultWindowSize(on: screenFrame), on: screenFrame)
 
         logger.log(content: "[ResizeDebug] updateWindowSize target={\(frameSummary(newFrame))} screen={\(frameSummary(screenFrame))}")
         
         window.setFrame(newFrame, display: true, animate: true)
-        refreshNativeAspectRatioLock(for: window, constrainedFrameSize: newSize)
+        refreshNativeAspectRatioLock(for: window, constrainedFrameSize: newFrame.size)
         logResizeEvent("updateWindowSize end", window: window)
     }
     
@@ -863,10 +828,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         if let window = notification.object as? NSWindow {
             logResizeEvent("windowDidResize", window: window)
             moveToBottomInFullScreen(window)
+            keepOnDesktop(window)
             updateWindowAppStatus(for: window)
-        }
-        if let window = notification.object as? NSWindow, !window.inLiveResize {
-            handleToolbarAutoHide()
         }
     }
 
@@ -933,10 +896,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         }
     }
 
+    /// Increments replace an aspect ratio. With a ratio of zero AppKit reports a NaN height while the user drags.
+    private func removeNativeAspectRatioLock(from window: NSWindow) {
+        window.contentResizeIncrements = NSSize(width: 1, height: 1)
+    }
+
     /// Apply/remove native macOS content aspect ratio lock.
     private func refreshNativeAspectRatioLock(for window: NSWindow, constrainedFrameSize: NSSize? = nil) {
         guard UserSettings.shared.isAspectRatioLocked else {
-            window.contentAspectRatio = .zero
+            removeNativeAspectRatioLock(from: window)
             logResizeEvent("refreshAspect unlocked", window: window)
             return
         }
@@ -959,16 +927,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     func windowWillResize(_ sender: NSWindow, to targetFrameSize: NSSize) -> NSSize {
         logger.log(content: "[ResizeDebug] windowWillResize target={\(frameSummary(NSRect(origin: .zero, size: targetFrameSize)))} current={\(frameSummary(sender.frame))} inLiveResize=\(sender.inLiveResize)")
 
-        if sender.inLiveResize, liveResizeAxis == nil, !isFullScreen, UserSettings.shared.isAspectRatioLocked {
-            let widthValid = targetFrameSize.width.isFinite && targetFrameSize.width > 0
-            let heightValid = targetFrameSize.height.isFinite && targetFrameSize.height > 0
-            let widthDelta = widthValid ? abs(targetFrameSize.width - sender.frame.width) : 0
-            let heightDelta = heightValid ? abs(targetFrameSize.height - sender.frame.height) : 0
-            liveResizeAxis = (!heightValid || widthDelta >= heightDelta) ? .width : .height
-            logResizeEvent("windowWillResize axisLocked", window: sender)
-        }
-
-        let sanitizedSize = sanitizedResizeTarget(for: sender, proposedSize: targetFrameSize)
+        let sanitizedSize = limitedToDesktop(sanitizedResizeTarget(for: sender, proposedSize: targetFrameSize), window: sender)
         if sanitizedSize != targetFrameSize {
             logger.log(content: "[ResizeDebug] windowWillResize sanitized={\(frameSummary(NSRect(origin: .zero, size: sanitizedSize)))}")
         }
@@ -976,11 +935,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     }
 
     func windowWillStartLiveResize(_ notification: Notification) {
-        stopMouseMonitor()
         if let window = notification.object as? NSWindow {
             // macOS also reports a live resize while it enters or leaves full screen.
             shouldRestoreAspectRatioAfterLiveResize = UserSettings.shared.isAspectRatioLocked && !isFullScreen
-            liveResizeAxis = nil
+            if !isFullScreen, let desktop = (window.screen ?? NSScreen.main)?.visibleFrame {
+                // A window that is already over the Dock may stay there.
+                let area = desktop.union(window.frame)
+                let event = NSApp.currentEvent
+                let mouse = event?.window === window ? event?.locationInWindow : nil
+                liveResize = (window.frame.size, area, mouse.map { maxSize(of: window.frame, draggedAt: $0, in: area) } ?? area.size)
+            }
+            if shouldRestoreAspectRatioAfterLiveResize {
+                // AppKit's own lock leaves out the toolbar, so the window would jump and stay behind the mouse.
+                removeNativeAspectRatioLock(from: window)
+            }
             logResizeEvent("windowWillStartLiveResize", window: window)
         }
     }
@@ -1023,8 +991,34 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             }
             logResizeEvent("windowDidEndLiveResize end", window: window)
         }
-        liveResizeAxis = nil
-        handleToolbarAutoHide()
+        liveResize = nil
+    }
+
+    /// The space for a window whose edge or corner is dragged at `mouse`, while the opposite side stays where it is.
+    private func maxSize(of frame: NSRect, draggedAt mouse: NSPoint, in area: NSRect) -> NSSize {
+        let corner: CGFloat = 17 // how far from the corner macOS still drags both sides
+        let width = mouse.x < corner ? frame.maxX - area.minX : mouse.x > frame.width - corner ? area.maxX - frame.minX : area.width
+        let height = mouse.y < corner ? frame.maxY - area.minY : mouse.y > frame.height - corner ? area.maxY - frame.minY : area.height
+        return NSSize(width: width, height: height)
+    }
+
+    /// Stops a dragged window at the Dock and the edges of the screen.
+    private func limitedToDesktop(_ size: NSSize, window: NSWindow) -> NSSize {
+        guard let maxSize = liveResize?.maxSize else { return size }
+        guard UserSettings.shared.isAspectRatioLocked else {
+            return NSSize(width: min(size.width, maxSize.width), height: min(size.height, maxSize.height))
+        }
+        let toolbarHeight = max(window.frame.height - window.contentLayoutRect.height, 0)
+        let scale = min(1, maxSize.width / size.width, (maxSize.height - toolbarHeight) / (size.height - toolbarHeight))
+        return NSSize(width: size.width * scale, height: (size.height - toolbarHeight) * scale + toolbarHeight)
+    }
+
+    /// While one edge is dragged, macOS makes the window grow on both sides of it, so one of them can reach the Dock first.
+    private func keepOnDesktop(_ window: NSWindow) {
+        guard let area = liveResize?.area else { return }
+        let frame = window.frame
+        let origin = NSPoint(x: max(area.minX, min(frame.minX, area.maxX - frame.width)), y: max(area.minY, min(frame.minY, area.maxY - frame.height)))
+        if origin != frame.origin { window.setFrameOrigin(origin) }
     }
 
     func windowWillEnterFullScreen(_ notification: Notification) {
@@ -1162,76 +1156,34 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         removeEditMenuExtras()
     }
     
-    // Add window zoom control
+    // Double-clicking the toolbar fills the desktop next to the Dock. Doing it again goes back.
     func windowShouldZoom(_ sender: NSWindow, toFrame newFrame: NSRect) -> Bool {
-        // Get current window frame
-        let currentFrame = sender.frame
-        
-        // Get the screen containing the window, if none then return false
-        guard let screen = sender.screen ?? NSScreen.main else { return false }
-        
-        // Get the visible area of the screen
-        let screenFrame = screen.visibleFrame
-        
-        // Get the height of the toolbar (if visible)
-        let toolbarHeight: CGFloat = (sender.toolbar?.isVisible == true) ? sender.frame.height - sender.contentLayoutRect.height : 0
-        
-        // If the window is in normal size, then zoom to max
-        if currentFrame.size.width <= initialContentSize.width {
-            // Calculate the maximum possible size
-            let maxWidth = screenFrame.width
-            let maxHeight = screenFrame.height
-            
-            // Create a target size, representing the maximized state
-            let targetSize = NSSize(width: maxWidth, height: maxHeight)
-            
-            // Use calculateConstrainedWindowSize to maintain the aspect ratio
-            let maxSize = WindowUtils.shared.calculateConstrainedWindowSize(for: sender, targetSize: targetSize, initialContentSize: self.initialContentSize)
-            
-            // Calculate center position
-            let newX = screenFrame.origin.x + (screenFrame.width - maxSize.width) / 2
-            let newY = screenFrame.origin.y + (screenFrame.height - maxSize.height) / 2
-            
-            // Set the maximum frame of the window
-            let maxFrame = NSRect(
-                x: newX,
-                y: newY,
-                width: maxSize.width,
-                height: maxSize.height
-            )
-            sender.setFrame(maxFrame, display: true, animate: true)
+        guard let desktop = (sender.screen ?? NSScreen.main)?.visibleFrame else { return false }
+        if !isMaximized(sender) {
+            frameBeforeZoom = sender.frame
+            sender.setFrame(centeredFrame(for: sender, fitting: desktop.size, on: desktop), display: true, animate: true)
+        } else if let frame = frameBeforeZoom, desktop.contains(frame) {
+            sender.setFrame(frame, display: true, animate: true)
         } else {
-            // Return to normal size
-            let normalSize: NSSize
-            if AppStatus.hidReadResolusion.width > 0 && AppStatus.hidReadResolusion.height > 0 {
-                // Calculate normal size based on HID resolution
-                let baseWidth = CGFloat(AppStatus.hidReadResolusion.width) / 2
-                let baseHeight = CGFloat(AppStatus.hidReadResolusion.height) / 2 + toolbarHeight
-                normalSize = NSSize(width: baseWidth, height: baseHeight)
-            } else {
-                // Use default aspect ratio
-                normalSize = NSSize(
-                    width: initialContentSize.width,
-                    height: initialContentSize.height + toolbarHeight
-                )
-            }
-            
-            // Calculate center position
-            let newX = screenFrame.origin.x + (screenFrame.width - normalSize.width) / 2
-            let newY = screenFrame.origin.y + (screenFrame.height - normalSize.height) / 2
-            
-            // Set the normal frame of the window
-            let normalFrame = NSRect(
-                x: newX,
-                y: newY,
-                width: normalSize.width,
-                height: normalSize.height
-            )
-            sender.setFrame(normalFrame, display: true, animate: true)
+            sender.setFrame(centeredFrame(for: sender, fitting: defaultWindowSize(on: desktop), on: desktop), display: true, animate: true)
         }
         
         // Return false to indicate not to use default zoom behavior
         return false
+    }
+
+    private func isMaximized(_ window: NSWindow) -> Bool {
+        guard let desktop = (window.screen ?? NSScreen.main)?.visibleFrame else { return false }
+        return abs(window.frame.width - desktop.width) < 2 || abs(window.frame.height - desktop.height) < 2
+    }
+
+    private func defaultWindowSize(on desktop: NSRect) -> NSSize {
+        NSSize(width: desktop.width * 0.68, height: desktop.height * 0.68)
+    }
+
+    private func centeredFrame(for window: NSWindow, fitting size: NSSize, on desktop: NSRect) -> NSRect {
+        let size = WindowUtils.shared.calculateConstrainedWindowSize(for: window, targetSize: size, initialContentSize: initialContentSize)
+        return NSRect(x: desktop.midX - size.width / 2, y: desktop.midY - size.height / 2, width: size.width, height: size.height)
     }
     
     // Handle window size update request
@@ -1320,92 +1272,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         // Since we kept the main window open, just log the completion
         // The main window should still be visible and functional
         logger.log(content: "Firmware update completed, operations restarted")
-    }
-    
-    // MARK: - Auto-hide Toolbar Logic
-    private var mouseMonitor: Any?
-    private var isToolbarHiddenForMaximize = false
-    private let toolbarRevealArea: CGFloat = 4 // px from top edge
-    private var toolbarAutoHideTimer: Timer?
-
-    private func handleToolbarAutoHide() {
-        guard let window = NSApplication.shared.mainWindow else { return }
-        // A full screen window can count as zoomed too, but its toolbar stays.
-        let isZoomed = window.zoomedOrFullScreen && !isFullScreen
-        if isZoomed {
-            if !isToolbarHiddenForMaximize {
-                window.toolbar?.isVisible = false
-                isToolbarHiddenForMaximize = true
-                startMouseMonitor(for: window)
-            }
-        } else {
-            if isToolbarHiddenForMaximize {
-                window.toolbar?.isVisible = true
-                isToolbarHiddenForMaximize = false
-                stopMouseMonitor()
-            }
-        }
-    }
-
-    private func startMouseMonitor(for window: NSWindow) {
-        stopMouseMonitor()
-        mouseMonitor = NSEvent.addLocalMonitorForEvents(matching: .mouseMoved) { [weak self] event in
-            guard let self = self else { return event }
-            let mouseLocation = window.convertPoint(fromScreen: NSEvent.mouseLocation)
-            if mouseLocation.y >= window.frame.height - toolbarRevealArea {
-                if window.toolbar?.isVisible == false {
-                    window.toolbar?.isVisible = true
-                    // Defer AppStatus refresh so the layout settles before the
-                    // next mouse event is mapped, preventing a cursor offset.
-                    DispatchQueue.main.async { [weak self, weak window] in
-                        guard let window = window else { return }
-                        self?.updateWindowAppStatus(for: window)
-                        NotificationCenter.default.post(name: .toolbarVisibilityChanged, object: nil)
-                    }
-                }
-                self.resetToolbarAutoHideTimer(for: window)
-            } else if isToolbarHiddenForMaximize {
-                // Only hide if timer is not running (i.e., not in the 10s grace period)
-                if self.toolbarAutoHideTimer == nil {
-                    if window.toolbar?.isVisible == true {
-                        window.toolbar?.isVisible = false
-                        DispatchQueue.main.async { [weak self, weak window] in
-                            guard let window = window else { return }
-                            self?.updateWindowAppStatus(for: window)
-                            NotificationCenter.default.post(name: .toolbarVisibilityChanged, object: nil)
-                        }
-                    }
-                }
-            }
-            return event
-        }
-    }
-
-    private func resetToolbarAutoHideTimer(for window: NSWindow) {
-        toolbarAutoHideTimer?.invalidate()
-        toolbarAutoHideTimer = Timer.scheduledTimer(withTimeInterval: 10.0, repeats: false) { [weak self, weak window] _ in
-            guard let self = self, let window = window else { return }
-            if self.isToolbarHiddenForMaximize {
-                window.toolbar?.isVisible = false
-                // Refresh AppStatus after layout settles so mouse mapping
-                // stays accurate when toolbar auto-hides.
-                DispatchQueue.main.async { [weak self, weak window] in
-                    guard let window = window else { return }
-                    self?.updateWindowAppStatus(for: window)
-                    NotificationCenter.default.post(name: .toolbarVisibilityChanged, object: nil)
-                }
-            }
-            self.toolbarAutoHideTimer = nil
-        }
-    }
-
-    private func stopMouseMonitor() {
-        if let monitor = mouseMonitor {
-            NSEvent.removeMonitor(monitor)
-            mouseMonitor = nil
-        }
-        toolbarAutoHideTimer?.invalidate()
-        toolbarAutoHideTimer = nil
     }
     
     // Switch to U.S. English input method to ensure paste works correctly
@@ -1594,13 +1460,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
                 DispatchQueue.main.async { self.logger.log(content: "Input method switched to \(friendlyName)") }
             }
         }
-    }
-}
-
-extension NSWindow {
-    var zoomedOrFullScreen: Bool {
-//        return self.isZoomed || self.styleMask.contains(.fullScreen)
-        return self.isZoomed
     }
 }
 

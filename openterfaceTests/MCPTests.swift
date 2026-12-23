@@ -1,4 +1,5 @@
 import ORSSerial
+import JavaScriptCore
 import XCTest
 @testable import openterface
 
@@ -23,6 +24,10 @@ final class MCPKeyChordTests: XCTestCase {
     func testDocumentedKeyNamesMapToEngineNames() throws {
         XCTAssertEqual(try MCPKeyChord.parse("<Return> <Backspace> <PageUp> <PageDown>"),
                        [["<ENTER>"], ["<BACK>"], ["<PGUP>"], ["<PGDN>"]])
+    }
+
+    func testAKeyIsRepeatedWhileTheModifierIsHeld() throws {
+        XCTAssertEqual(try MCPKeyChord.parse("<Alt+Tab+Tab>"), [["<ALT>", "<TAB>", "<TAB>", "</ALT>"]])
     }
 
     func testInputTheEngineCannotSendIsRejected() {
@@ -107,7 +112,7 @@ final class MCPToolTests: XCTestCase {
 
     func testInputToolsFailInsteadOfRunningWhileTargetUSBIsDisconnected() async {
         for name in ["move_mouse", "left_click", "right_click", "double_click", "drag", "scroll", "type_text", "press_key",
-                     "set_clipboard_text", "run_actions"] {
+                     "paste_text", "run_actions"] {
             let outcome = await call(name, targetInputReady: false)
             XCTAssertFalse(outcome.ran, name)
             XCTAssertTrue(outcome.isError, name)
@@ -162,15 +167,199 @@ final class MCPToolTests: XCTestCase {
     }
 
     func testClipboardTextIsTypedAsASCIIEscapes() {
-        XCTAssertEqual(MCPSetClipboardTextTool.escapedLines("a\\b\t'中'\n😀"), [#"a\\b\t'\u4e2d'\r\n\ud83d\ude00"#])
-        XCTAssertEqual(MCPSetClipboardTextTool.escapedLines("a\r\nb"), [#"a\r\nb"#])
+        XCTAssertEqual(MCPPasteTextTool.escapedLines("a\\b\t'中'\n😀"), [#"a\\b\t'\u4e2d'\r\n\ud83d\ude00"#])
+        XCTAssertEqual(MCPPasteTextTool.escapedLines("a\r\nb"), [#"a\r\nb"#])
     }
 
     func testLongClipboardTextIsSplitBetweenEscapes() {
-        let lines = MCPSetClipboardTextTool.escapedLines(String(repeating: "中", count: 100))
+        let lines = MCPPasteTextTool.escapedLines(String(repeating: "中", count: 100))
         XCTAssertGreaterThan(lines.count, 1)
         XCTAssertTrue(lines.allSatisfy { $0.count <= 240 && $0.count % 6 == 0 })
         XCTAssertEqual(lines.joined(), String(repeating: #"\u4e2d"#, count: 100))
+    }
+
+    /// A Windows target: its windows, their input method, and what `ocr_screen` reads there.
+    private final class WindowsTarget {
+        enum Window { case app, other, run, noEdge, edge, page, console, failed }
+        /// The window in front comes first, as <Alt+Tab> orders them.
+        var windows = [Window.app]
+        var opensRunDialog = true, hasEdge = true, showsPages = true, startsPowerShell = true, losesKeys = 0
+        /// The input method of the Run dialog, and of each new window.
+        var chinese = false, startsChinese = false, switches = true
+        var app = "", line = "", clipboard = "old", keys: [String] = []
+        private var expected = 0, page = "Ready"
+
+        var screen: String {
+            let behind = windows.dropFirst().contains(.page) ? "PasteIdle" : ""
+            switch windows[0] {
+            case .app, .other: return app + behind
+            case .run: return "Type the name of a program, folder, document, or Internet\nOpen: \(line.suffix(45))" + behind
+            case .noEdge: return "Windows cannot find 'msedge'. Make sure you typed the name correctly"
+            case .edge: return "PasteHere \(line)"
+            case .page: return showsPages ? "Paste\(page)" : "This page is blocked"
+            case .console: return "Windows PowerShell\nPasteReady: \(line)"
+            case .failed: return "PasteReady:\nPasteFailed:"
+            }
+        }
+
+        func press(_ chord: String) {
+            keys.append(chord)
+            switch (chord, windows[0]) {
+            case ("<Win+R>", _): if opensRunDialog { windows.insert(.run, at: 0); line = "" }
+            case ("<Ctrl+Space>", _): if switches { chinese.toggle() }
+            case (let tabs, _) where tabs.hasPrefix("<Alt+Tab"):
+                let index = tabs.components(separatedBy: "Tab").count - 1
+                if index < windows.count { windows.insert(windows.remove(at: index), at: 0) }
+            case ("<Ctrl+A>", .run), ("<Ctrl+A>", .edge), ("<Ctrl+L>", .edge), ("<Esc>", .console): line = ""
+            case ("<Enter>", .run) where line.hasPrefix("msedge "): windows[0] = hasEdge ? .edge : .noEdge; line = ""; chinese = startsChinese
+            case ("<Enter>", .run):
+                guard startsPowerShell, let length = line.components(separatedBy: "-eq ").last?.prefix(while: \.isNumber) else { windows.removeFirst(); return }
+                expected = Int(length)!; windows[0] = .console; line = ""; chinese = startsChinese
+            case ("<Delete> <Enter>", .edge): windows[0] = .page; page = "Ready"; line = ""
+            case ("<Esc>", .run), ("<Esc> <Esc>", .noEdge), ("<Ctrl+W>", .edge), ("<Ctrl+W>", .page),
+                 ("<Enter> <Enter>", .failed), ("<Enter> <Enter>", .console): windows.removeFirst()
+            case ("<Ctrl+V>", .app): app += clipboard
+            default: XCTFail("\(chord) in \(windows)")
+            }
+        }
+
+        func type(_ text: String) {
+            let text = chinese ? text.replacingOccurrences(of: "zhongwen ", with: "中文") : text
+            switch windows[0] {
+            case .app, .other: app += text
+            case .page:
+                let message = text.filter { $0 != "\n" }.dropLast(losesKeys).components(separatedBy: ",")
+                losesKeys = max(losesKeys - 1, 0)
+                page = message[1].count == Int(message[0]) ? "Done" : "Failed"
+                if page == "Done" { clipboard = String(data: Data(base64Encoded: message[1])!, encoding: .utf16LittleEndian)! }
+            case .console where text.hasSuffix("\n\n"):
+                let received = line + text.filter { $0 != "\n" }.dropLast(losesKeys)
+                line = ""
+                if received.count == expected { clipboard = received; windows.removeFirst() } else { windows[0] = .failed }
+            default: line += text
+            }
+        }
+    }
+
+    private func pasteTool(on target: WindowsTarget) -> (String, Bool) async -> MCPCallToolResult {
+        let registry = MCPToolRegistry(isTargetInputReady: { true })
+        func add(_ name: String, _ run: @escaping ([String: Any]) -> String) {
+            registry.register(ProbeTool(name: name) { MCPCallToolResult(content: [.text(run($0))], isError: nil) })
+        }
+        add("press_key") { target.press($0["keys"] as! String); return "" }
+        add("type_text") { target.type($0["text"] as! String); return "" }
+        add("ocr_screen") { _ in target.screen }
+        add("capture_screen") { _ in "screenshot" }
+        registry.register(MCPPasteTextTool(registry: registry, patience: 1, typeFast: { target.type($0) }))
+        return { await registry.callTool(name: "paste_text", arguments: ["text": $0, "keep_open": $1]) }
+    }
+
+    func testTextIsPastedWhateverTheInputMethodIs() async {
+        for (run, window) in [(false, false), (true, false), (false, true), (true, true)] {
+            let target = WindowsTarget()
+            (target.chinese, target.startsChinese) = (run, window)
+            let result = await pasteTool(on: target)("ab 中\n", false)
+            XCTAssertNil(result.isError)
+            XCTAssertEqual(target.app, "ab 中\r\n", "Run dialog in Chinese: \(run), Edge in Chinese: \(window)")
+            XCTAssertEqual(target.windows, [.app])
+        }
+    }
+
+    /// Runs the script of the page in Edge. `copies` tells whether the browser lets it write to the clipboard.
+    private func typeIntoPage(_ message: String, copies: Bool) throws -> (title: String, clipboard: String) {
+        let context = try XCTUnwrap(JSContext())
+        context.exceptionHandler = { _, error in XCTFail("\(error!)") }
+        let decode: @convention(block) (String) -> String = { String(data: Data(base64Encoded: $0)!, encoding: .utf16LittleEndian)! }
+        context.setObject(decode, forKeyedSubscript: "decode" as NSString)
+        context.evaluateScript("""
+            var m = {}, tick, clipboard = 'old', copies = \(copies), setInterval = f => tick = f, atob = b => b, Uint8Array = { from: b => b };
+            class TextDecoder { decode(b) { return decode(b) } }
+            var document = { hasFocus: () => true, execCommand() {
+                if (copies) document.oncopy?.({ clipboardData: { setData: (type, text) => clipboard = text }, preventDefault() {} })
+            } };
+            """)
+        context.evaluateScript(MCPPasteTextTool.page.components(separatedBy: "<script>")[1].replacingOccurrences(of: "</script>", with: ""))
+        for key in message.map({ $0 == "\n" ? "Enter" : String($0) }) { context.objectForKeyedSubscript("onkeydown").call(withArguments: [["key": key]]) }
+        context.evaluateScript("tick()")
+        return (context.evaluateScript("m.innerText").toString(), context.evaluateScript("clipboard").toString())
+    }
+
+    func testPageReportsOnlyWhatIsOnTheClipboard() throws {
+        let message = MCPPasteTextTool.message("中 a\n😀")
+        let copied = try typeIntoPage(message, copies: true)
+        XCTAssertEqual(copied.title, "PasteDone")
+        XCTAssertEqual(copied.clipboard, "中 a\r\n😀")
+        for (message, copies) in [(message, false), (String(message.dropLast(2)) + "\n", true)] {
+            let failed = try typeIntoPage(message, copies: copies)
+            XCTAssertEqual(failed.title, "PasteFailed")
+            XCTAssertEqual(failed.clipboard, "old")
+        }
+    }
+
+    func testEdgeStaysOpenUntilTheLastText() async {
+        let target = WindowsTarget()
+        let paste = pasteTool(on: target)
+        _ = await paste("一", true)
+        XCTAssertEqual(target.windows, [.app, .page])
+        target.windows.insert(.other, at: 1) // used in between
+        _ = await paste("二", true)
+        _ = await paste("三", false)
+        XCTAssertEqual(target.app, "一二三")
+        XCTAssertEqual(target.windows, [.app, .other])
+        XCTAssertEqual(target.keys.filter { $0 == "<Win+R>" }.count, 1)
+
+        _ = await paste("四", true)
+        _ = await paste("", false)
+        XCTAssertEqual(target.windows, [.app, .other], "an empty text closes the window")
+        _ = await paste("五", true)
+        target.windows.removeAll { $0 == .page } // the user closed it
+        _ = await paste("六", false)
+        XCTAssertEqual(target.app, "一二三四五六")
+    }
+
+    func testLostKeysAreTypedAgain() async {
+        let target = WindowsTarget()
+        target.losesKeys = 1
+        _ = await pasteTool(on: target)("中", false)
+        XCTAssertEqual(target.app, "中")
+    }
+
+    func testPowerShellIsUsedWhenEdgeIsNot() async {
+        for blockEdge: (WindowsTarget) -> Void in [{ $0.hasEdge = false }, { $0.showsPages = false }] {
+            let target = WindowsTarget()
+            target.startsChinese = true
+            blockEdge(target)
+            let result = await pasteTool(on: target)("中a", false)
+            XCTAssertNil(result.isError)
+            XCTAssertEqual(target.app, #"\u4e2da"#)
+        }
+    }
+
+    func testNothingIsTypedIntoTheUsersWindowWithoutTheRunDialog() async {
+        let target = WindowsTarget()
+        target.opensRunDialog = false
+        let result = await pasteTool(on: target)("中", false)
+        XCTAssertEqual(result.isError, true)
+        XCTAssertEqual(target.app, "")
+        XCTAssertEqual(target.keys, ["<Win+R>"])
+    }
+
+    func testNothingIsPastedWhenAStepFails() async {
+        let failures: [(WindowsTarget) -> Void] = [
+            { $0.hasEdge = false; $0.startsPowerShell = false }, { $0.hasEdge = false; $0.losesKeys = 1 }, { $0.chinese = true; $0.switches = false }
+        ]
+        for fail in failures {
+            let target = WindowsTarget()
+            fail(target)
+            let result = await pasteTool(on: target)("中", false)
+            XCTAssertEqual(result.isError, true)
+            XCTAssertEqual(target.app, "")
+            XCTAssertEqual(target.windows, [.app], "a window was left open")
+        }
+    }
+
+    func testReceiverFitsIntoTheRunDialog() {
+        XCTAssertLessThan(MCPPasteTextTool.receiver(length: 100_000).count, 260)
     }
 
     func testTextTheKeyboardCannotTypeIsRejected() {
@@ -288,7 +477,7 @@ final class KeyReleaseTests: XCTestCase {
         /// Like a real target: a Caps Lock press toggles it, and the chip reports it only when asked.
         var targetCapsLock = false
         func sendAsyncCommand(command: [UInt8], force: Bool) {
-            if command[7...12].contains(0x39) { targetCapsLock.toggle() }
+            if command[3] == 0x02, command[7...12].contains(0x39) { targetCapsLock.toggle() }
             reports.append(command)
         }
 
@@ -375,6 +564,79 @@ final class KeyReleaseTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(perCharacter, 0.020)
         XCTAssertLessThan(perCharacter, 0.035)
         XCTAssertEqual(reports.last, nothingHeld)
+    }
+
+    func testFastTypingLosesNoCharacters() async {
+        /// The keys the target sees going down, with Shift.
+        var presses: [[UInt8]] { zip([nothingHeld] + reports, reports).filter { $1[2] != 0 && $1[2] != $0[2] }.map { [$1[0], $1[2]] } }
+        let text = #"aaAAbB1!!1;:'"  Hello,,World..测试[{]}\|-_=+/?`~<>"#
+        let typed = MCPPasteTextTool.escapedLines(text).joined(separator: "\n") + "\n\n"
+        _ = await MCPTypeTextTool.type(typed)
+        let slowly = presses
+        port.reports = []
+        _ = await MCPTypeTextTool.type(typed, fast: true)
+        XCTAssertEqual(presses, slowly)
+        XCTAssertEqual(reports.last, nothingHeld)
+        // Windows lost capitals when Shift went down in the report that released the last key.
+        for (before, after) in zip(reports, reports.dropFirst()) where before[2] != 0 && after[2] != 0 {
+            XCTAssertEqual(before[0], after[0])
+        }
+
+        port.reports = []
+        let start = Date()
+        _ = await MCPTypeTextTool.type(String(repeating: #"\u4e2d\u6587"#, count: 10), fast: true)
+        XCTAssertLessThan(Date().timeIntervalSince(start) / 120, 0.018)
+    }
+
+    // MARK: Mouse
+
+    /// Buttons, x, y and wheel of each mouse report.
+    private var mouseReports: [[Int]] {
+        port.reports.filter { $0[3] == 0x04 }.map { [Int($0[6]), Int($0[7]) | Int($0[8]) << 8, Int($0[9]) | Int($0[10]) << 8, Int(Int8(bitPattern: $0[11]))] }
+    }
+
+    private func withMouseRate(_ hz: Int, _ body: () -> Void) {
+        let previous = UserSettings.shared.mouseEventThrottleHz
+        UserSettings.shared.mouseEventThrottleHz = hz
+        body()
+        UserSettings.shared.mouseEventThrottleHz = previous
+    }
+
+    /// A Mac reports the mouse about 120 times a second, twice as often as the default rate sends it.
+    func testMouseDoesNotLagBehindTheHand() {
+        withMouseRate(60) {
+            for x in 1...120 {
+                MouseManager.shared.enqueueAbsoluteMouseEvent(x: x * 30, y: 100)
+                Thread.sleep(forTimeInterval: 1.0 / 120)
+            }
+            Thread.sleep(forTimeInterval: 0.04)
+            XCTAssertEqual(mouseReports.last?[1], 3600, "still catching up after the hand stopped")
+        }
+    }
+
+    func testFastMovesKeepEveryButtonChangeInItsPlace() {
+        withMouseRate(60) {
+            let send = MouseManager.shared.enqueueAbsoluteMouseEvent
+            for click in 1...6 {
+                for x in 1...5 { send(click * 100 + x, 0, 0, 0) }
+                send(click * 100 + 10, 1, 1, 0)
+                for x in 11...15 { send(click * 100 + x, 1, 1, 0) }
+                send(click * 100 + 20, 2, 0, 0)
+            }
+            send(999, 3, 0, 0)
+            Thread.sleep(forTimeInterval: 1)
+        }
+        let changes = zip([[0, 0, 0, 0]] + mouseReports, mouseReports).filter { $0[0] != $1[0] }.map { [$1[0], $1[1]] }
+        XCTAssertEqual(changes, (1...6).flatMap { [[1, $0 * 100 + 10], [0, $0 * 100 + 20]] })
+        XCTAssertEqual(mouseReports.last?[1], 999)
+    }
+
+    func testFastScrollingKeepsItsDistance() {
+        withMouseRate(60) {
+            for _ in 1...30 { MouseManager.shared.enqueueAbsoluteMouseEvent(x: 5, y: 5, mouseEvent: 0, wheelMovement: 25) }
+            Thread.sleep(forTimeInterval: 0.6)
+        }
+        XCTAssertEqual(mouseReports.map { $0[3] }.reduce(0, +), 300)
     }
 
     func testParallelModeKeyUpReleasesTheKeyOnTheTarget() {

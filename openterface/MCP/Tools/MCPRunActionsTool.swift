@@ -52,10 +52,11 @@ final class MCPRunActionsTool: MCPToolHandler {
                 continue
             }
             guard let result = await registry.handler(for: name)?.execute(arguments: action) else { continue }
-            log += result.content
             if result.isError == true {
-                return MCPCallToolResult(content: log + [.text("Stopped at \(name): the actions after it were not executed")], isError: true)
+                return MCPCallToolResult(content: log + result.content + [.text("Stopped at \(name): the actions after it were not executed")], isError: true)
             }
+            // The screenshot taken after the last action is enough.
+            log += result.content.filter { if case .image = $0 { return false } else { return true } }
         }
 
         // Let the target draw the outcome of the last action.

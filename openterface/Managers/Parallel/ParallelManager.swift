@@ -56,12 +56,31 @@ class ParallelManager: ParallelManagerProtocol {
     private var mainWindowOriginalTitleVisibility: NSWindow.TitleVisibility?
     private var mainWindowOriginalStyleMask: NSWindow.StyleMask?
     private var mainWindowOriginalToolbarVisible: Bool?
+    private var mainWindowWasFullScreen = false
     func enterParallelMode() {
         guard !isParallelModeEnabled else { return }
         
         isParallelModeEnabled = true
         logger.log(content: "Entering parallel mode - parallel overlay active")
-        
+        NotificationCenter.default.post(name: .parallelModeChanged, object: nil)
+
+        // Behind a full screen window there is no desktop, only black.
+        let window = findMainWindow()
+        mainWindowWasFullScreen = window?.styleMask.contains(.fullScreen) == true
+        if mainWindowWasFullScreen {
+            NotificationCenter.default.addObserver(self, selector: #selector(mainWindowDidExitFullScreen(_:)), name: NSWindow.didExitFullScreenNotification, object: window)
+            window?.toggleFullScreen(nil)
+        } else {
+            showIndicator()
+        }
+    }
+
+    @objc private func mainWindowDidExitFullScreen(_ notification: Notification) {
+        NotificationCenter.default.removeObserver(self, name: NSWindow.didExitFullScreenNotification, object: nil)
+        if isParallelModeEnabled { showIndicator() }
+    }
+
+    private func showIndicator() {
         // Show overlay indicator in main window instead of hiding the app
         AppStatus.showParallelOverlay = true
         // Shrink and move main window to top-center
@@ -92,6 +111,7 @@ class ParallelManager: ParallelManagerProtocol {
         isParallelModeEnabled = false
         isExitingParallelMode = true
         logger.log(content: "Exiting parallel mode - hiding parallel overlay")
+        NotificationCenter.default.post(name: .parallelModeChanged, object: nil)
         
         // Reset mouse target state
         isMouseInTarget = false
@@ -174,10 +194,9 @@ class ParallelManager: ParallelManagerProtocol {
 
                 // Target small size and top-center position on the main screen
                 let targetSize = NSSize(width: 160, height: 90)
-                let screen = win.screen ?? NSScreen.main
-                guard let screenFrame = screen?.frame else { return }
-                let targetX = screenFrame.minX + (screenFrame.width - targetSize.width) / 2.0
-                let targetY = screenFrame.maxY - targetSize.height - 20.0
+                guard let screen = win.screen ?? NSScreen.main else { return }
+                let targetX = screen.frame.midX - targetSize.width / 2.0
+                let targetY = screen.visibleFrame.maxY - targetSize.height // right below the menu bar
                 let targetFrame = NSRect(x: targetX, y: targetY, width: targetSize.width, height: targetSize.height)
 
                 // Make window borderless and transparent so only our dot is visible
@@ -192,9 +211,9 @@ class ParallelManager: ParallelManagerProtocol {
                 self.mainWindowOriginalToolbarVisible = win.toolbar?.isVisible
                 win.toolbar?.isVisible = false
                 win.level = .screenSaver
-                // // Remove title/titled style and make borderless
-                // win.styleMask = [.borderless, .fullSizeContentView]
-                // // Ensure content is clear so only the SwiftUI dot is visible
+                // A window with a title bar gets a border and a shadow. Only the dot should be visible.
+                win.styleMask.remove(.titled)
+                win.hasShadow = false
                 win.contentView?.wantsLayer = true
                 win.contentView?.layer?.backgroundColor = NSColor.clear.cgColor
                 win.setFrame(targetFrame, display: true, animate: true)
@@ -211,11 +230,18 @@ class ParallelManager: ParallelManagerProtocol {
             if let origTitleTransparent = self.mainWindowOriginalTitlebarTransparent { win.titlebarAppearsTransparent = origTitleTransparent }
             if let origTitleVisibility = self.mainWindowOriginalTitleVisibility { win.titleVisibility = origTitleVisibility }
             if let origStyle = self.mainWindowOriginalStyleMask { win.styleMask = origStyle }
+            win.hasShadow = true
             win.standardWindowButton(.closeButton)?.isHidden = false
             win.standardWindowButton(.miniaturizeButton)?.isHidden = false
             win.standardWindowButton(.zoomButton)?.isHidden = false
 
+            // Before the frame, because showing the toolbar changes the window's height
+            if let origToolbarVisible = self.mainWindowOriginalToolbarVisible {
+                win.toolbar?.isVisible = origToolbarVisible
+            }
+
             win.setFrame(original, display: true, animate: true)
+            if self.mainWindowWasFullScreen { win.toggleFullScreen(nil) }
 
             // Clear saved state
             self.mainWindowOriginalFrame = nil
@@ -225,10 +251,6 @@ class ParallelManager: ParallelManagerProtocol {
             self.mainWindowOriginalTitlebarTransparent = nil
             self.mainWindowOriginalTitleVisibility = nil
             self.mainWindowOriginalStyleMask = nil
-            // Restore toolbar visibility if we changed it
-            if let origToolbarVisible = self.mainWindowOriginalToolbarVisible {
-                win.toolbar?.isVisible = origToolbarVisible
-            }
             self.mainWindowOriginalToolbarVisible = nil
         }
     }

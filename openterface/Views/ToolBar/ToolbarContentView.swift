@@ -89,6 +89,11 @@ struct ToolbarContentView: ToolbarContent {
     private var isShowingBaudrateTransition: Bool { isAwaitingControlChipsetReady }
 
     var body: some ToolbarContent {
+        // Keeps the buttons on the right. Without the window title they would move to the left.
+        ToolbarItem(placement: .automatic) {
+            Spacer()
+        }
+
         ToolbarItemGroup(placement: .automatic) {
             Button {
                 logger.log(content: "🎹 Floating keyboard button pressed")
@@ -236,6 +241,7 @@ struct ToolbarContentView: ToolbarContent {
                         String(localized: "Compression: \(AppStatus.remoteCompressionLabel.isEmpty ? String(localized: "Unknown") : AppStatus.remoteCompressionLabel)\n") +
                         String(format: String(localized: "Remote Bandwidth: %.2f MB/s"), AppStatus.remoteBandwidthMBps)
             )
+            .padding(.leading, 10)
         }
 
         ToolbarItem(placement: .automatic) {
@@ -363,6 +369,7 @@ struct ToolbarContentView: ToolbarContent {
                     }
                 }
                 .toggleStyle(SwitchToggleStyle(width: 30, height: 16))
+                .padding(.trailing, 10)
                 .onChange(of: switchToTarget) { newValue in
                     handleSwitchToggle(newValue)
                 }

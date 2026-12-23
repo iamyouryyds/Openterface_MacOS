@@ -123,7 +123,7 @@ struct ClipboardView: View {
                 if clipboardManager.currentClipboardContent != nil {
                     Button(action: {
                         if let content = clipboardManager.currentClipboardContent {
-                            keyboardManager.sendTextToKeyboard(text: content)
+                            clipboardManager.handlePasteAction(.pasteToTarget(content), content: content)
                         }
                     }) {
                         Image(systemName: "arrow.down.to.line")
@@ -224,7 +224,7 @@ struct ClipboardHistoryRow: View {
             HStack(spacing: 4) {
                 // Host Paste button
                 Button(action: {
-                    keyboardManager.sendTextToKeyboard(text: item.content)
+                    ClipboardManager.shared.handlePasteAction(.pasteToTarget(item.content), content: item.content)
                 }) {
                     Image(systemName: "arrow.down.to.line")
                         .foregroundColor(.orange)

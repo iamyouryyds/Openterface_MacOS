@@ -1183,8 +1183,8 @@ class VideoManager: NSObject, ObservableObject, VideoManagerProtocol {
                 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
                 // Frame Rate Locking Retry (after activeFormat)
                 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-                // If frame duration setting failed before, retry after activeFormat is set
-                if !frameDurationSuccess {
+                // If the device is still slower than the selected rate, retry after activeFormat is set
+                if CMTimeGetSeconds(device.activeVideoMinFrameDuration) > 1.0 / requestedFps + 0.001 {
                     var retrySuccess = false
                     let retryExceptionCaught = ObjCExceptionCatcher.catchException({
                         // Use the exact maximum frame rate from the format's first range
@@ -1193,16 +1193,15 @@ class VideoManager: NSObject, ObservableObject, VideoManagerProtocol {
                             // Try multiple approaches to set frame duration
                             var durationSet = false
 
-                            // Approach 1: Use CMTimeMakeWithSeconds with high timescale
-                            let frameDurationSeconds = 1.0 / maxFpsRange.maxFrameRate
-                            let duration1 = CMTimeMakeWithSeconds(frameDurationSeconds, preferredTimescale: 6000)
+                            // Approach 1: Use the format's own duration. AVFoundation throws for a rounded one, such as 1/60 s for 60.00024 fps.
+                            let duration1 = maxFpsRange.minFrameDuration
                             do {
                                 try device.lockForConfiguration()
                                 device.activeVideoMinFrameDuration = duration1
                                 device.activeVideoMaxFrameDuration = duration1
                                 device.unlockForConfiguration()
                                 durationSet = true
-                                self.logger.log(content: "🔒 Retrying frame rate lock to \(maxFpsRange.maxFrameRate)fps via CMTimeMakeWithSeconds (timescale: 6000)")
+                                self.logger.log(content: "🔒 Retrying frame rate lock to \(maxFpsRange.maxFrameRate)fps via the format's own duration")
                             } catch {
                                 self.logger.log(content: "⚠️ Retry Approach 1 failed: \(error.localizedDescription)")
                             }

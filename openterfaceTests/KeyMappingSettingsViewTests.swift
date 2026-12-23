@@ -53,6 +53,22 @@ final class KeyMappingSettingsViewTests: XCTestCase {
         XCTAssertTrue(segmentedControls(in: host).isEmpty, "the click did not open the Macros page")
     }
 
+    func testSettingsAreStillThereAfterARestart() {
+        let settings = UserSettings.shared
+        let previous = (settings.isAbsoluteModeMouseHide, settings.doNotShowHidResolutionAlert, settings.customAspectRatio)
+        defer { (settings.isAbsoluteModeMouseHide, settings.doNotShowHidResolutionAlert, settings.customAspectRatio) = previous }
+
+        for isOn in [true, false] {
+            settings.isAbsoluteModeMouseHide = isOn
+            settings.doNotShowHidResolutionAlert = isOn
+            settings.customAspectRatio = isOn ? .ratio4_3 : .ratio16_9
+            let restarted = UserSettings()
+            XCTAssertEqual(restarted.isAbsoluteModeMouseHide, isOn)
+            XCTAssertEqual(restarted.doNotShowHidResolutionAlert, isOn)
+            XCTAssertEqual(restarted.customAspectRatio, settings.customAspectRatio)
+        }
+    }
+
     /// Every publish redraws all views that observe KeyboardManager, and Caps Lock is polled twice a second.
     func testCapsLockPollingPublishesOnlyChanges() {
         var updates = 0

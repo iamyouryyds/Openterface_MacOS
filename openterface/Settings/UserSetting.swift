@@ -203,7 +203,7 @@ Schema:
 }
 """
     
-    private init() {
+    init() {
         // Migrate old mouse control setting if needed
         let savedMouseMode = UserDefaults.standard.object(forKey: "MouseControl") as? Int
         if let mode = savedMouseMode {
@@ -218,6 +218,10 @@ Schema:
             self.MouseControl = .absolute
         }
         
+        self.isAbsoluteModeMouseHide = UserDefaults.standard.bool(forKey: "isAbsoluteModeMouseHide")
+        self.doNotShowHidResolutionAlert = UserDefaults.standard.bool(forKey: "doNotShowHidResolutionAlert")
+        self.customAspectRatio = AspectRatioOption(rawValue: UserDefaults.standard.string(forKey: "customAspectRatio") ?? "") ?? .ratio16_9
+
         self.viewWidth = 0.0
         self.viewHeight = 0.0
         self.isSerialOutput = false
@@ -576,7 +580,11 @@ Schema:
     @Published var viewHeight: Float
     @Published var edgeThreshold: CGFloat = 5
     @Published var isFullScreen: Bool
-    @Published var isAbsoluteModeMouseHide: Bool = false
+    @Published var isAbsoluteModeMouseHide: Bool {
+        didSet {
+            UserDefaults.standard.set(isAbsoluteModeMouseHide, forKey: "isAbsoluteModeMouseHide")
+        }
+    }
     @Published var mainWindownName: String = "main_openterface"
     
     // Aspect ratio mode setting - determines which aspect ratio source to use
@@ -613,7 +621,11 @@ Schema:
     }
     
     // Whether to show HID resolution change alert
-    @Published var doNotShowHidResolutionAlert: Bool = false
+    @Published var doNotShowHidResolutionAlert: Bool {
+        didSet {
+            UserDefaults.standard.set(doNotShowHidResolutionAlert, forKey: "doNotShowHidResolutionAlert")
+        }
+    }
     
     // Audio enabled state persistence
     @Published var isAudioEnabled: Bool {

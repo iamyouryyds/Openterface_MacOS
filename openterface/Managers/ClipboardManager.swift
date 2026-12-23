@@ -93,6 +93,12 @@ class ClipboardManager: ClipboardManagerProtocol, ObservableObject {
     private var userSettings = UserSettings.shared
     private var confirmationWindowController: PasteConfirmationWindowController?
 
+    /// Pastes text that has no keys on the KVM's keyboard, such as Chinese, the way the AI does it.
+    var pasteThroughTarget: (String) async -> MCPCallToolResult = {
+        await MCPServer.shared.toolRegistry.callTool(name: "paste_text", arguments: ["text": $0])
+    }
+    private var isPastingThroughTarget = false
+
     private init() {
         currentClipboardContent = NSPasteboard.general.string(forType: .string)
         lastChangeCount = NSPasteboard.general.changeCount
@@ -290,12 +296,33 @@ class ClipboardManager: ClipboardManagerProtocol, ObservableObject {
     private func performPaste(content: String) {
         logger.log(content: "📋 Performing Host Paste: \(content.prefix(50))...")
         let keyboardManager = DependencyContainer.shared.resolve(KeyboardManagerProtocol.self)
+        guard content.allSatisfy(\.isASCII) else {
+            confirmationWindowController?.close()
+            keyboardManager.releaseAllModifierKeysForPaste()
+            startPasteThroughTarget(content)
+            return
+        }
         keyboardManager.sendTextToKeyboard(text: content)
         
         // Show brief confirmation in UI
         showPasteSuccessNotification()
     }
     
+    private func startPasteThroughTarget(_ content: String) {
+        guard !isPastingThroughTarget else { return }
+        isPastingThroughTarget = true
+        Task { @MainActor in
+            let result = await pasteThroughTarget(content)
+            isPastingThroughTarget = false
+            guard result.isError == true else { return }
+            if case .text(let reason) = result.content.first { logger.log(content: "⚠️ Host Paste failed: \(reason)") }
+            let alert = NSAlert()
+            alert.messageText = String(localized: "The text could not be pasted")
+            alert.informativeText = String(localized: "Click into a text field on the target and try again. Chinese and other non-English text can only be pasted into a logged-in Windows in English or Simplified Chinese.")
+            alert.runModal()
+        }
+    }
+
     private func showPasteSuccessNotification() {
         // This could be enhanced to show a temporary notification
         // For now, just log the success

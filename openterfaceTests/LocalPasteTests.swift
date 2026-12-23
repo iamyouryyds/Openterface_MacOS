@@ -123,6 +123,29 @@ final class LocalPasteTests: XCTestCase {
         XCTAssertTrue(keyboardManager.sentTexts.isEmpty)
     }
 
+    /// The KVM's keyboard has no key for Chinese: it typed several a's for each character.
+    func testHostPasteOfChineseGoesThroughTheTarget() async {
+        let previous = ClipboardManager.shared.pasteThroughTarget
+        defer { ClipboardManager.shared.pasteThroughTarget = previous }
+        var pasted: [String] = []
+        ClipboardManager.shared.pasteThroughTarget = { text in
+            pasted.append(text)
+            try? await Task.sleep(nanoseconds: 300_000_000)
+            return MCPCallToolResult(content: [], isError: nil)
+        }
+        await MainActor.run {
+            UserSettings.shared.pasteBehavior = .alwaysPasteToTarget
+            ClipboardManager.shared.handlePasteRequest(with: "你好 Alex")
+            ClipboardManager.shared.handlePasteRequest(with: "ignored 中文 while the first is still pasted")
+        }
+        try? await Task.sleep(nanoseconds: 600_000_000)
+        XCTAssertEqual(pasted, ["你好 Alex"])
+        XCTAssertTrue(keyboardManager.sentTexts.isEmpty)
+        await MainActor.run { ClipboardManager.shared.handlePasteAction(.pasteToTarget("再来"), content: "再来") }
+        try? await Task.sleep(nanoseconds: 100_000_000)
+        XCTAssertEqual(pasted, ["你好 Alex", "再来"])
+    }
+
     func testHostPasteStillTypesHostClipboardContent() {
         UserSettings.shared.pasteBehavior = .alwaysPasteToTarget
 

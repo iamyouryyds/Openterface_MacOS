@@ -277,24 +277,21 @@ Type text as if typed on a physical keyboard. Returns when all text has been typ
 }
 ```
 
-#### `set_clipboard_text`
+#### `paste_text`
 
-Put any text, including Chinese, on the clipboard of a logged-in Windows target. The KVM has no clipboard channel, so the text is typed as ASCII escapes into a PowerShell window on the target, which must be waiting for it:
+Paste any text, including Chinese, at the cursor of a logged-in Windows target, and return a screenshot. Click into the destination's text first; the call does the rest.
 
-1. Press `<Win+R>`, check that the input method is in English mode, type the command below and press `<Enter>`:
+The KVM has no clipboard channel, so the tool opens the Run dialog, starts an InPrivate Edge window with a small page, and types the encoded text there. The page decodes it and copies it, and the tool presses `<Ctrl+V>` in the destination. This needs no administrator rights and no Chinese input method. When Edge does not work, the tool uses a PowerShell window instead. It reads the screen before each step, switches a Chinese input method to English with `<Ctrl+Space>`, and stops with an error when a step does not show. Windows must be in English or Simplified Chinese.
 
-   ```
-   powershell -noprofile -c "$t='';while($l=Read-Host){$t+=$l};Set-Clipboard ([regex]::Unescape($t))"
-   ```
-2. Check that the new window is in English mode too, then call `set_clipboard_text`. The window closes when the text is on the clipboard.
-3. Focus the destination and press `<Ctrl+V>`.
+Opening Edge takes most of the time. With `keep_open` the window stays open for the next call, which switches to it only after its page shows that it is in front.
 
 This replaces the target's clipboard. Security software on managed computers may report the PowerShell command.
 
 **Parameters:**
 | Name | Type | Required | Description |
 |------|------|----------|-------------|
-| text | string | Yes | The text to put on the clipboard |
+| text | string | Yes | The text to paste. An empty text only closes the window that `keep_open` left |
+| keep_open | boolean | No | Leave the Edge window open for the next call (default false) |
 
 #### `press_key`
 

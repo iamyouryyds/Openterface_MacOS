@@ -1471,6 +1471,16 @@
         }
       }
     },
+    "Chinese and other non-English text is pasted through an Edge window on the target. This takes about 20 seconds. Do not use the mouse or keyboard meanwhile." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "中文等非英文内容会通过目标机上的 Edge 窗口粘贴，约需 20 秒。期间请不要动鼠标和键盘。"
+          }
+        }
+      }
+    },
     "Choose location to save firmware backup" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1547,6 +1557,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "清除跟踪"
+          }
+        }
+      }
+    },
+    "Click into a text field on the target and try again. Chinese and other non-English text can only be pasted into a logged-in Windows in English or Simplified Chinese." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请先点进目标机的输入框再试。中文等非英文内容只能粘贴到已登录的英文版或简体中文版 Windows。"
           }
         }
       }
@@ -6321,6 +6341,16 @@
         }
       }
     },
+    "Paste Complete" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "粘贴完成"
+          }
+        }
+      }
+    },
     "Paste Confirmation" : {
       "localizations" : {
         "zh-Hans" : {
@@ -6367,6 +6397,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在粘贴到目标机"
+          }
+        }
+      }
+    },
+    "Pasting to Target…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在粘贴到目标机…"
           }
         }
       }
@@ -9037,6 +9077,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "所选目标系统会附加到 AI 提示词中，使快捷键建议与目标操作系统匹配。"
+          }
+        }
+      }
+    },
+    "The text could not be pasted" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "粘贴未成功"
           }
         }
       }

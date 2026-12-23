@@ -335,10 +335,6 @@ class VideoMetalView: MTKView {
 
     /// MTKView draw method - called automatically by the render loop at VSync
     override func draw(_ rect: CGRect) {
-        guard let drawable = currentDrawable else { return }
-        guard let renderer = renderer else { return }
-        guard let textureManager = textureManager else { return }
-
         // Drop stale frames: capture can stop without the session stopping
         // (device unplugged mid-stream). Re-rendering the cached textures
         // would freeze the last frame on screen indefinitely.
@@ -351,6 +347,14 @@ class VideoMetalView: MTKView {
         if stale {
             clearFrame()
         }
+
+        // The display refreshes more often than frames arrive. Drawing the same frame again would fill
+        // the queue of drawables, and each new frame would then reach the screen one refresh later.
+        guard textureUpdateQueue.sync(execute: { self.frameVersion }) != lastRenderedVersion else { return }
+
+        guard let drawable = currentDrawable else { return }
+        guard let renderer = renderer else { return }
+        guard let textureManager = textureManager else { return }
 
         // Get latest textures and refs (thread-safe)
         var yTexture: MTLTexture?

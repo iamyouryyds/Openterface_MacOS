@@ -94,7 +94,7 @@ struct openterfaceApp: App {
     }
     
     @State private var logModeTitle = "No logging ✓"
-    @State private var mouseHideTitle = String(localized: "Auto-hide in Control Mode")
+    @State private var mouseHideTitle = UserSettings.shared.isAbsoluteModeMouseHide ? String(localized: "Always Show Host Cursor") : String(localized: "Auto-hide in Control Mode")
     @State private var pasteBehaviorTitle = String(localized: "Ask Every Time")
     
     @State private var _switchToTarget = false
@@ -146,6 +146,7 @@ struct openterfaceApp: App {
                 ContentView()
                     .navigationTitle("Openterface KVM - \(AppVersion.getVersionString())")
                     .modifier(appToolbarModifier)
+                    .withoutToolbarTitle()
                     .onReceive(timer) { _ in
                         // Initialize paste behavior title on first run
                         if pasteBehaviorTitle == String(localized: "Ask Every Time") {
@@ -441,7 +442,6 @@ struct openterfaceApp: App {
                 Button(action: {
                     let pm = DependencyContainer.shared.resolve(ParallelManagerProtocol.self)
                     pm.toggleParallelMode()
-                    NotificationCenter.default.post(name: Notification.Name("ParallelModeChanged"), object: nil)
                     // optimistic local update
                     parallelState.isEnabled.toggle()
                 }) {
@@ -818,7 +818,6 @@ struct openterfaceApp: App {
                 Button(action: {
                     let pm = DependencyContainer.shared.resolve(ParallelManagerProtocol.self)
                     pm.toggleParallelMode()
-                    NotificationCenter.default.post(name: Notification.Name("ParallelModeChanged"), object: nil)
                     // optimistic local update
                     parallelState.isEnabled.toggle()
                 }) {
@@ -1351,6 +1350,17 @@ struct AudioSourceMenuContent: View {
         }
         .onAppear {
 //            audioManager.updateAvailableAudioDevices()
+        }
+    }
+}
+
+private extension View {
+    /// macOS shortens a title that does not fit, and spreads it over the toolbar buttons while the mouse is on it.
+    @ViewBuilder func withoutToolbarTitle() -> some View {
+        if #available(macOS 15.0, *) {
+            toolbar(removing: .title)
+        } else {
+            self
         }
     }
 }

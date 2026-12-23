@@ -1007,6 +1007,21 @@
   },
   {
    "file": "openterface/Views/PasteConfirmationView.swift",
+   "old": "if keyboard.isPastingText { return \"Pasting to Target…\" }",
+   "new": "if keyboard.isPastingText { return String(localized: \"Pasting to Target…\") }"
+  },
+  {
+   "file": "openterface/Views/PasteConfirmationView.swift",
+   "old": "case .completed: return \"Paste Complete\"",
+   "new": "case .completed: return String(localized: \"Paste Complete\")"
+  },
+  {
+   "file": "openterface/Views/PasteConfirmationView.swift",
+   "old": "case .cancelled: return \"Paste Stopped\"",
+   "new": "case .cancelled: return String(localized: \"Paste Stopped\")"
+  },
+  {
+   "file": "openterface/Views/PasteConfirmationView.swift",
    "old": "window.title = \"Paste Confirmation\"",
    "new": "window.title = String(localized: \"Paste Confirmation\")"
   },

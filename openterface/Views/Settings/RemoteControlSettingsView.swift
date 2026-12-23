@@ -60,26 +60,26 @@ struct RemoteControlSettingsView: View {
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
                     Label("VNC (RFB 3.8)", systemImage: "network")
-                    Spacer()
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     Text(credentialsStore.protocolSubtitle(for: .vnc))
                         .font(.caption)
                         .foregroundColor(.secondary)
-                    Spacer()
                     Text("Available")
                         .font(.caption)
                         .foregroundColor(.green)
+                        .frame(maxWidth: .infinity, alignment: .trailing)
                 }
 
                 HStack {
                     Label("RDP", systemImage: "network.badge.shield.half.filled")
-                    Spacer()
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     Text(credentialsStore.protocolSubtitle(for: .rdp))
                         .font(.caption)
                         .foregroundColor(.secondary)
-                    Spacer()
                     Text("Available")
                         .font(.caption)
                         .foregroundColor(.green)
+                        .frame(maxWidth: .infinity, alignment: .trailing)
                 }
 
                 HStack {

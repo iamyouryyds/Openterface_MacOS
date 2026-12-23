@@ -100,10 +100,10 @@ struct PasteConfirmationView: View {
     }
 
     private var headerTitle: String {
-        if keyboard.isPastingText { return "Pasting to Target…" }
+        if keyboard.isPastingText { return String(localized: "Pasting to Target…") }
         switch keyboard.pasteResult {
-        case .completed: return "Paste Complete"
-        case .cancelled: return "Paste Stopped"
+        case .completed: return String(localized: "Paste Complete")
+        case .cancelled: return String(localized: "Paste Stopped")
         case nil: return String(localized: "Paste Action Required")
         }
     }
@@ -209,6 +209,13 @@ struct PasteConfirmationView: View {
                         RoundedRectangle(cornerRadius: 6)
                             .stroke(Color.secondary.opacity(0.25))
                     )
+
+                if !draftText.allSatisfy(\.isASCII) {
+                    Text("Chinese and other non-English text is pasted through an Edge window on the target. This takes about 20 seconds. Do not use the mouse or keyboard meanwhile.")
+                        .font(.caption)
+                        .foregroundColor(.orange)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
 
             // Choice explanation
