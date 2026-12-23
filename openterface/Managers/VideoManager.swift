@@ -1700,6 +1700,11 @@ class VideoManager: NSObject, ObservableObject, VideoManagerProtocol {
               let width = info["activeWidth"] as? Int,
               let height = info["activeHeight"] as? Int else { return }
 
+        // With black on all sides it is only a video mode in the shape of a display. Otherwise it is something on a
+        // black screen, such as the logo while the target starts.
+        if let x = info["activeX"] as? Int, let y = info["activeY"] as? Int, x > 0, y > 0,
+           findMatchingAspectRatio(calculateAspectRatio(width: width, height: height)) == nil { return }
+
         // Use the actual frame dimensions for the capture resolution
         dimensions = CMVideoDimensions(width: Int32(width), height: Int32(height))     
         logger.log(content: "Frame resolution received: \(width)x\(height) - dimensions updated")
@@ -1924,6 +1929,10 @@ class VideoManager: NSObject, ObservableObject, VideoManagerProtocol {
                 logger.log(content: "Mixed blank areas with landscape aspect ratio, auto-zooming to width")
                 NotificationCenter.default.post(name: Notification.Name("AutoZoomToWidthTriggered"), object: nil, userInfo: ["isAutoResize": true])
             }
+        }
+        // No blank areas: the full width means no zoom, which ends an earlier one
+        else if activeWidth > 0 && activeHeight > 0 {
+            NotificationCenter.default.post(name: Notification.Name("AutoZoomToWidthTriggered"), object: nil, userInfo: ["isAutoResize": true])
         }
     }
     

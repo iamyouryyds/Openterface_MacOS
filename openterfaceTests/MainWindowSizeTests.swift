@@ -108,6 +108,57 @@ final class MainWindowSizeTests: XCTestCase {
         XCTAssertEqual(window.frame, before)
     }
 
+    /// A restart shows a logo on black, which the app enlarged like a small video mode. It stayed that way afterwards,
+    /// in a window as well as in full screen.
+    func testPictureIsWholeAgainAfterTheTargetRestarts() throws {
+        let videoManager = try XCTUnwrap(DependencyContainer.shared.resolve(VideoManagerProtocol.self) as? VideoManager)
+        let player = DependencyContainer.shared.resolve(PlayerViewModel.self)
+        let previous = (AppStatus.videoDimensions, AppStatus.activeVideoRect, UserSettings.shared.customAspectRatio)
+        defer { (AppStatus.videoDimensions, AppStatus.activeVideoRect, UserSettings.shared.customAspectRatio) = previous; player.resetZoom() }
+        AppStatus.videoDimensions = CGSize(width: 1920, height: 1080)
+        player.resetZoom()
+
+        /// The zoom after a frame with these bright areas on black.
+        func zoom(after areas: CGRect...) throws -> CGFloat {
+            let context = try XCTUnwrap(CGContext(data: nil, width: 1920, height: 1080, bitsPerComponent: 8, bytesPerRow: 0,
+                                                  space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+            context.setFillColor(.black); context.fill(CGRect(x: 0, y: 0, width: 1920, height: 1080))
+            context.setFillColor(.white); context.fill(areas)
+            let area = try XCTUnwrap(videoManager.detectActiveRect(from: try XCTUnwrap(context.makeImage())))
+            NotificationCenter.default.post(name: Notification.Name("checkActiveResolution"), object: nil, userInfo: [
+                "width": 1920, "height": 1080, "activeX": Int(area.minX), "activeY": Int(area.minY), "activeWidth": Int(area.width), "activeHeight": Int(area.height)
+            ])
+            RunLoop.main.run(until: Date() + 0.2)
+            return player.zoomLevel
+        }
+        let full = CGRect(x: 0, y: 0, width: 1920, height: 1080), bios = CGRect(x: 240, y: 0, width: 1440, height: 1080)
+        let logo = CGRect(x: 760, y: 560, width: 400, height: 220), spinner = CGRect(x: 930, y: 200, width: 60, height: 60)
+
+        XCTAssertEqual(try zoom(after: full), 1)
+        XCTAssertEqual(try zoom(after: logo, spinner), 1, "a logo is no video mode")
+        XCTAssertEqual(AppStatus.activeVideoRect, full, "the window's shape comes from it")
+        XCTAssertEqual(try zoom(after: bios), 1920 / 1440, accuracy: 0.01)
+        XCTAssertEqual(try zoom(after: logo, spinner), 1920 / 1440, accuracy: 0.01, "the last video mode stays")
+        XCTAssertEqual(try zoom(after: full), 1, "the lock screen fills the picture again")
+        XCTAssertEqual(try zoom(after: CGRect(x: 448, y: 156, width: 1024, height: 768)), 1920 / 1024, accuracy: 0.01)
+        XCTAssertEqual(try zoom(after: full), 1)
+    }
+
+    func testAutomaticZoomLeavesTheZoomFromTheMenuAlone() throws {
+        let player = DependencyContainer.shared.resolve(PlayerViewModel.self)
+        let previous = (AppStatus.videoDimensions, AppStatus.activeVideoRect)
+        defer { (AppStatus.videoDimensions, AppStatus.activeVideoRect) = previous; player.resetZoom() }
+        AppStatus.videoDimensions = CGSize(width: 1920, height: 1080)
+        player.zoomIn(); RunLoop.main.run(until: Date() + 0.2)
+        let chosen = player.zoomLevel
+        XCTAssertGreaterThan(chosen, 1)
+        NotificationCenter.default.post(name: Notification.Name("checkActiveResolution"), object: nil, userInfo: [
+            "width": 1920, "height": 1080, "activeX": 0, "activeY": 0, "activeWidth": 1920, "activeHeight": 1080
+        ])
+        RunLoop.main.run(until: Date() + 0.2)
+        XCTAssertEqual(player.zoomLevel, chosen)
+    }
+
     func testDoubleClickFillsTheDesktopAndThenGoesBack() throws {
         let desktop = try XCTUnwrap(window.screen).visibleFrame
         for width in [500, 852, 1100] as [CGFloat] {
