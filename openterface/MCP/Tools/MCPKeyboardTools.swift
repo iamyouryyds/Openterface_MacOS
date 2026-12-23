@@ -41,6 +41,9 @@ final class MCPTypeTextTool: MCPToolHandler {
         }
         await waitUntilTyped()
 
+        if await MainActor.run(body: { KeyboardManager.shared.pasteResult == .cancelled }) {
+            return MCPCallToolResult(content: [.text("Stopped before the end of the text, because the user clicked, typed or stopped it. Call capture_screen and ask the user before you go on.")], isError: true)
+        }
         return MCPCallToolResult(content: [.text("Typed \(text.count) characters")], isError: nil)
     }
 }
@@ -62,6 +65,7 @@ final class MCPPasteTextTool: MCPToolHandler {
     /// How long a slow computer may take to start a program.
     private let patience: TimeInterval
     private var lastScreen = ""
+    private var startedAt = Date()
 
     let definition = MCPToolDefinition(
         name: "paste_text",
@@ -70,7 +74,7 @@ final class MCPPasteTextTool: MCPToolHandler {
         the destination's text first. The call does the rest: it types the encoded text into an Edge window, or into \
         PowerShell when Edge does not work, copies it there, and presses <Ctrl+V> in the destination. It switches the \
         input method to English itself, replaces the target's clipboard, and stops with an error when a step does not \
-        show on the screen. Opening Edge takes most of the time: when more texts follow, set keep_open in every call but \
+        show on the screen or the user clicks or types. Opening Edge takes most of the time: when more texts follow, set keep_open in every call but \
         the last. Use type_text for ASCII text.
         """,
         inputSchema: MCPInputSchema(
@@ -118,77 +122,89 @@ final class MCPPasteTextTool: MCPToolHandler {
         data:text/html,<h1 id=m></h1><script>r='Ready';t='';\
         setInterval(()=>m.innerText='Paste'+(document.hasFocus()?r:'Idle'),99);\
         document.oncopy=e=>{e.clipboardData.setData('text/plain',s);e.preventDefault();r='Done'};\
-        onkeydown=e=>{k=e.key;if(k=='Enter'){[n,b]=t.split(',');t='';r='Failed';if(b.length==n){\
+        onkeydown=e=>{k=e.key;if(k=='Enter'){[n,b]=t.split(',');t='';r='Failed';if(b?.length==n){\
         s=new TextDecoder('utf-16le').decode(Uint8Array.from(atob(b),c=>c.charCodeAt()));\
         document.execCommand('copy')}}else if(!k[1]){r='Ready';t+=k}}</script>
         """
 
+    /// The first <Enter> clears what an interrupted message may have left on the page.
     static func message(_ text: String) -> String {
         let windowsLines = text.replacingOccurrences(of: "\r\n", with: "\n").replacingOccurrences(of: "\n", with: "\r\n")
         let encoded = windowsLines.data(using: .utf16LittleEndian)!.base64EncodedString()
-        return "\(encoded.count),\(encoded)\n"
+        return "\n\(encoded.count),\(encoded)\n"
     }
 
     private struct Failure: LocalizedError {
         let errorDescription: String?
     }
+    private static let interrupted = Failure(errorDescription: "the user clicked or typed, or another window came to the front. Click into the destination's text and try again")
 
     func execute(arguments: [String: Any]) async -> MCPCallToolResult {
         guard let text = arguments["text"] as? String else {
             return MCPCallToolResult(content: [.text("Invalid arguments: text (string) required")], isError: true)
         }
-        if text.isEmpty {
-            if await switchToEdge() { await leaveEdge(open: false) }
-            return await result("The window is closed.", isError: nil)
-        }
-
+        startedAt = Date()
         do {
+            if text.isEmpty {
+                if try await switchToEdge() { try await leaveEdge(open: false) }
+                return await result("The window is closed.", isError: nil)
+            }
             if try await !copyFromEdge(text, keepOpen: arguments["keep_open"] as? Bool ?? false) {
                 try await copyFromPowerShell(text)
             }
+            try await press("<Ctrl+V>")
         } catch {
             return await result("Nothing pasted: \(error.localizedDescription).", isError: true)
         }
 
-        await press("<Ctrl+V>")
         try? await Task.sleep(nanoseconds: 500_000_000)
         return await result("Pressed <Ctrl+V> with the \(text.count) characters on the clipboard. Check in the screenshot that they arrived.", isError: nil)
     }
 
     private func openRunDialog() async throws {
-        await press("<Win+R>")
+        try await press("<Win+R>")
         guard await screenShows(Self.runDialog) else {
             throw Failure(errorDescription: "the Run dialog did not open. This works on a logged-in Windows in English or Simplified Chinese")
         }
-        guard await switchToEnglish(clearingWith: "<Ctrl+A>") else {
-            await press("<Esc>")
+        guard try await switchToEnglish(clearingWith: "<Ctrl+A>") else {
+            try await press("<Esc>")
             throw Failure(errorDescription: "the input method did not switch to English with <Ctrl+Space>")
         }
     }
 
     /// Returns false when Edge cannot be used, with its window closed again.
     private func copyFromEdge(_ text: String, keepOpen: Bool) async throws -> Bool {
-        if await !switchToEdge() {
+        if try await !switchToEdge() {
             guard try await openEdge() else { return false }
         }
-        for typeMessage in [typeFast, type] {
-            await typeMessage(Self.message(text))
-            if await screenShows(["pastedone", "pastefailed"], within: 5), lastScreen.contains("pastedone") {
-                await leaveEdge(open: keepOpen)
+        let message = Array(Self.message(text))
+        for typeKeys in [typeFast, type] {
+            // Looks at the page in between and before the last <Enter>: after a click into another window, the rest
+            // would be typed and sent there.
+            for start in stride(from: 0, to: message.count - 1, by: 400) {
+                try stopIfUserTookOver()
+                try await typeKeys(String(message[start..<min(start + 400, message.count - 1)]))
+                guard await screenShows(Self.pageInFront, within: 1) else { throw Self.interrupted }
+            }
+            try stopIfUserTookOver()
+            try await typeKeys("\n")
+            guard await screenShows(["pastedone", "pastefailed"]) else { throw Self.interrupted }
+            if lastScreen.contains("pastedone") {
+                try await leaveEdge(open: keepOpen)
                 return true
             }
         }
-        await leaveEdge(open: false)
+        try await leaveEdge(open: false)
         return false
     }
 
     /// Finds the window that an earlier call left open, without typing anything into the others.
-    private func switchToEdge() async -> Bool {
+    private func switchToEdge() async throws -> Bool {
         guard edgeIsOpen else { return false }
         for tabs in ["Tab", "Tab+Tab", "Tab+Tab+Tab"] {
-            await press("<Alt+\(tabs)>")
+            try await press("<Alt+\(tabs)>")
             if await screenShows(Self.pageInFront, within: 1) { return true }
-            await press("<Alt+Tab>")
+            try await press("<Alt+Tab>")
         }
         edgeIsOpen = false
         return false
@@ -197,66 +213,74 @@ final class MCPPasteTextTool: MCPToolHandler {
     private func openEdge() async throws -> Bool {
         try await openRunDialog()
         // InPrivate keeps the text out of the browser's history.
-        await type("msedge --inprivate --new-window data:,PasteHere")
+        try await type("msedge --inprivate --new-window data:,PasteHere")
         guard await screenShows(["pastehere"]) else {
-            await press("<Esc>")
+            try await press("<Esc>")
             return false
         }
-        await press("<Enter>")
+        try await press("<Enter>")
         guard await screenShows(["pastehere"] + Self.programNotFound, without: Self.runDialog, within: patience) else { return false }
         guard lastScreen.contains("pastehere") else {
             // Closes the message and the Run dialog that comes back after it.
-            await press("<Esc> <Esc>")
+            try await press("<Esc> <Esc>")
             return false
         }
 
-        await press("<Ctrl+L>")
-        if await switchToEnglish(clearingWith: "<Ctrl+A>") {
-            await type(Self.page)
+        try await press("<Ctrl+L>")
+        if try await switchToEnglish(clearingWith: "<Ctrl+A>") {
+            try await type(Self.page)
             // Delete removes what the address bar may have completed.
-            await press("<Delete> <Enter>")
+            try await press("<Delete> <Enter>")
             edgeIsOpen = await screenShows(["pasteready"], within: patience)
         }
-        if !edgeIsOpen { await press("<Ctrl+W>") }
+        if !edgeIsOpen { try await press("<Ctrl+W>") }
         return edgeIsOpen
     }
 
     /// Goes back to the window from where Edge was opened or switched to.
-    private func leaveEdge(open: Bool) async {
-        await press(open ? "<Alt+Tab>" : "<Ctrl+W>")
+    private func leaveEdge(open: Bool) async throws {
+        try await press(open ? "<Alt+Tab>" : "<Ctrl+W>")
         edgeIsOpen = open
     }
 
     private func copyFromPowerShell(_ text: String) async throws {
         try await openRunDialog()
         let lines = Self.escapedLines(text)
-        await type(Self.receiver(length: lines.joined().count))
+        try await type(Self.receiver(length: lines.joined().count))
         guard await screenShows(["pastefailed"]) else {
-            await press("<Esc>")
+            try await press("<Esc>")
             throw Failure(errorDescription: "the command did not arrive in the Run dialog")
         }
 
-        await press("<Enter>")
+        try await press("<Enter>")
         guard await screenShows(["pasteready"], within: patience) else {
             throw Failure(errorDescription: "neither Edge nor PowerShell could be used")
         }
-        guard await switchToEnglish(clearingWith: "<Esc>") else {
-            await press("<Enter> <Enter>")
+        guard try await switchToEnglish(clearingWith: "<Esc>") else {
+            try await press("<Enter> <Enter>")
             throw Failure(errorDescription: "the input method did not switch to English with <Ctrl+Space>")
         }
         // The empty line ends the receiver's loop.
+        try stopIfUserTookOver()
         await typeFast(lines.joined(separator: "\n") + "\n\n")
         guard await windowCloses() else {
-            await press("<Enter> <Enter>")
+            try await press("<Enter> <Enter>")
             throw Failure(errorDescription: "some keys were lost on the way. Try again")
         }
     }
 
-    private func type(_ text: String) async {
+    private func type(_ text: String) async throws {
+        try stopIfUserTookOver()
         _ = await registry.handler(for: "type_text")?.execute(arguments: ["text": text])
     }
 
-    private func press(_ keys: String) async {
+    /// The next keys could go to a window that the user has just clicked into.
+    private func stopIfUserTookOver() throws {
+        if AppStatus.lastUserInput > startedAt { throw Self.interrupted }
+    }
+
+    private func press(_ keys: String) async throws {
+        try stopIfUserTookOver()
         _ = await registry.handler(for: "press_key")?.execute(arguments: ["keys": keys])
     }
 
@@ -279,15 +303,15 @@ final class MCPPasteTextTool: MCPToolHandler {
     }
 
     /// A Chinese input method turns this pinyin into 中文. In English mode it stays as it was typed.
-    private func switchToEnglish(clearingWith clear: String) async -> Bool {
+    private func switchToEnglish(clearingWith clear: String) async throws -> Bool {
         for _ in 1...2 {
             let before = lastScreen.components(separatedBy: "中文").count
-            await type("zhongwen ")
+            try await type("zhongwen ")
             let deadline = Date() + 5
             while !(await readScreen()).contains("zhongwen"), lastScreen.components(separatedBy: "中文").count <= before, Date() < deadline {}
-            await press(clear)
+            try await press(clear)
             if lastScreen.contains("zhongwen") { return true }
-            await press("<Ctrl+Space>")
+            try await press("<Ctrl+Space>")
         }
         return false
     }

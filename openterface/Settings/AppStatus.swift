@@ -85,6 +85,8 @@ struct AppStatus {
     static var showGuideOverlay: Bool = false
     static var guideHighlightRectNormalized: CGRect = .zero
     static var showAIClickOverlay: Bool = false
+    /// When the user last clicked or pressed a key for the target. Text that the AI is typing then stops.
+    static var lastUserInput = Date.distantPast
     static var aiClickPointNormalized: CGPoint = CGPoint(x: 0.5, y: 0.5)
     static var aiClickOverlayToken: UUID = UUID()
     

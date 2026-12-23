@@ -239,7 +239,7 @@ enum AIInputRouter {
             return
         }
 
-        KeyboardManager.shared.sendTextToKeyboard(text: text, fast: fast)
+        KeyboardManager.shared.sendTextToKeyboard(text: text, fast: fast, byAI: true)
     }
 
     static func sendShortcut(keyCode: UInt16, modifiers: NSEvent.ModifierFlags) -> Bool {

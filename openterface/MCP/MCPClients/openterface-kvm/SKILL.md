@@ -22,6 +22,7 @@ The `Openterface_KVM` MCP server sees the target through its HDMI output and act
 - For long commands, type them in one `type_text` call, check them with `capture_screen`, then send `<Enter>`.
 - For Chinese or other non-ASCII text on a logged-in Windows target, click into the destination's text and call `paste_text`. It does everything in one call and returns a screenshot: check there that the text arrived. It replaces the target's clipboard. When more texts follow, set `keep_open` in every call but the last, which makes them much faster; if the task stops early, call it with an empty text to close the window.
 - `paste_text` uses Edge, and PowerShell only when Edge does not work. If the user or their IT does not allow PowerShell, or both fail, type a short text as pinyin with the target's own Chinese input method, one word at a time: type the pinyin, find the word among the numbered candidates in the screenshot, and press its number. The first candidate is often a homophone, so compare the result with the text before anything is sent. Do not use pinyin for names, passwords or commands.
+- `type_text` and `paste_text` stop with an error as soon as the user clicks or presses a key in Openterface, because the rest could go to another window. Look at the screen and ask the user before you go on.
 - `ocr_screen` returns the screen text and is cheaper than an image when only text matters. The first call after the app starts can take about a minute while macOS loads its model; later calls are fast.
 
 ## Limits

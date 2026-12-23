@@ -877,6 +877,7 @@ class KeyboardManager: ObservableObject, KeyboardManagerProtocol {
     // MARK: - Key Press Handling
     
     private func handleKeyDown(_ event: NSEvent) -> NSEvent? {
+        if !event.isARepeat { AppStatus.lastUserInput = Date() }
         if !AppStatus.isControlChipsetReady {
             return event
         }
@@ -1210,15 +1211,16 @@ class KeyboardManager: ObservableObject, KeyboardManagerProtocol {
     }
 
     func sendTextToKeyboard(text:String) {
-        sendTextToKeyboard(text: text, fast: false)
+        sendTextToKeyboard(text: text, fast: false, byAI: false)
     }
 
     /// `fast` types about twice as fast, but only a console kept up with it: Windows Notepad reads about 43 characters
-    /// a second and lost some.
-    func sendTextToKeyboard(text:String, fast: Bool) {
+    /// a second and lost some. Text typed `byAI` stops when the user clicks or presses a key: the rest could go to
+    /// another window.
+    func sendTextToKeyboard(text:String, fast: Bool, byAI: Bool) {
         // @Published state is main-thread only; hop there if a caller is not.
         guard Thread.isMainThread else {
-            DispatchQueue.main.async { self.sendTextToKeyboard(text: text, fast: fast) }
+            DispatchQueue.main.async { self.sendTextToKeyboard(text: text, fast: fast, byAI: byAI) }
             return
         }
         guard !isPastingText else {
@@ -1288,10 +1290,11 @@ class KeyboardManager: ObservableObject, KeyboardManagerProtocol {
                 return (key: key, modifiers: modifiers)
             }
 
+            let startedAt = Date()
             var cancelledAtIndex: Int? = nil
             var lastProgress: Double = 0
             for (index, stroke) in strokes.enumerated() {
-                if self.isPasteCancellationRequested {
+                if self.isPasteCancellationRequested || (byAI && AppStatus.lastUserInput > startedAt) {
                     cancelledAtIndex = index
                     break
                 }

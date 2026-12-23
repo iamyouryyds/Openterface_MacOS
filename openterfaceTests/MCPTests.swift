@@ -186,8 +186,12 @@ final class MCPToolTests: XCTestCase {
         var opensRunDialog = true, hasEdge = true, showsPages = true, startsPowerShell = true, losesKeys = 0
         /// The input method of the Run dialog, and of each new window.
         var chinese = false, startsChinese = false, switches = true
-        var app = "", line = "", clipboard = "old", keys: [String] = []
-        private var expected = 0, page = "Ready"
+        /// The user clicks into another window after this many texts were typed into the page.
+        var clickAfter = Int.max
+        /// The user clicks in Openterface while a text that starts like this is typed.
+        var userClicksDuring: String?
+        var app = "", other = "", line = "", clipboard = "old", keys: [String] = []
+        private var expected = 0, page = "Ready", pageKeys = ""
 
         var screen: String {
             let behind = windows.dropFirst().contains(.page) ? "PasteIdle" : ""
@@ -224,14 +228,22 @@ final class MCPToolTests: XCTestCase {
         }
 
         func type(_ text: String) {
+            if let start = userClicksDuring, text.hasPrefix(start) { AppStatus.lastUserInput = Date(); windows.insert(.other, at: 0) }
             let text = chinese ? text.replacingOccurrences(of: "zhongwen ", with: "中文") : text
             switch windows[0] {
-            case .app, .other: app += text
+            case .app: app += text
+            case .other: other += text
             case .page:
-                let message = text.filter { $0 != "\n" }.dropLast(losesKeys).components(separatedBy: ",")
-                losesKeys = max(losesKeys - 1, 0)
-                page = message[1].count == Int(message[0]) ? "Done" : "Failed"
-                if page == "Done" { clipboard = String(data: Data(base64Encoded: message[1])!, encoding: .utf16LittleEndian)! }
+                for key in text {
+                    guard key == "\n" else { pageKeys.append(key); page = "Ready"; continue }
+                    let message = pageKeys.dropLast(pageKeys.isEmpty ? 0 : losesKeys).components(separatedBy: ",")
+                    if !pageKeys.isEmpty { losesKeys = max(losesKeys - 1, 0) }
+                    pageKeys = ""
+                    page = message.count == 2 && message[1].count == Int(message[0]) ? "Done" : "Failed"
+                    if page == "Done" { clipboard = String(data: Data(base64Encoded: message[1])!, encoding: .utf16LittleEndian)! }
+                }
+                clickAfter -= 1
+                if clickAfter == 0 { windows.insert(.other, at: 0) }
             case .console where text.hasSuffix("\n\n"):
                 let received = line + text.filter { $0 != "\n" }.dropLast(losesKeys)
                 line = ""
@@ -315,6 +327,47 @@ final class MCPToolTests: XCTestCase {
         target.windows.removeAll { $0 == .page } // the user closed it
         _ = await paste("六", false)
         XCTAssertEqual(target.app, "一二三四五六")
+    }
+
+    /// It typed on into the other window, for example a chat, and pressed <Enter> there.
+    func testTypingStopsWhenTheUserClicksIntoAnotherWindow() async {
+        let text = String(repeating: "中", count: 400)
+        for clickAfter in 1...3 {
+            let target = WindowsTarget()
+            target.clickAfter = clickAfter
+            let paste = pasteTool(on: target)
+            let result = await paste(text, false)
+            XCTAssertEqual(result.isError, true)
+            XCTAssertEqual(target.other, "", "after \(clickAfter)")
+            XCTAssertEqual(target.app, "")
+            XCTAssertEqual(target.keys.filter { $0 == "<Win+R>" }.count, 1, "PowerShell would take the wrong window too")
+
+            target.windows.removeAll { $0 == .other }
+            target.windows = [.app] + target.windows.filter { $0 != .app }
+            _ = await paste("再来", false)
+            XCTAssertEqual(target.app, "再来", "the page still held the first part of the last text")
+        }
+    }
+
+    func testNothingMoreIsSentAfterTheUserClicks() async {
+        for start in ["zhongwen", "msedge", "data:text/html", "\n"] {
+            let target = WindowsTarget()
+            target.userClicksDuring = start
+            let result = await pasteTool(on: target)("中", false)
+            XCTAssertEqual(result.isError, true, start)
+            XCTAssertFalse(target.keys.contains("<Delete> <Enter>") && start != "\n", "sent in the other window")
+            XCTAssertEqual(target.windows.first, .other, "the user's window was closed or left")
+            XCTAssertEqual(target.app, "")
+        }
+    }
+
+    func testOnlyClicksAndKeysCountAsUserInput() {
+        AppStatus.lastUserInput = .distantPast
+        MouseManager.shared.enqueueAbsoluteMouseEvent(x: 1, y: 1)
+        XCTAssertEqual(AppStatus.lastUserInput, .distantPast, "moving the mouse does not change the window in front")
+        MouseManager.shared.enqueueAbsoluteMouseEvent(x: 1, y: 1, mouseEvent: 1)
+        MouseManager.shared.enqueueAbsoluteMouseEvent(x: 1, y: 1)
+        XCTAssertGreaterThan(AppStatus.lastUserInput, .distantPast)
     }
 
     func testLostKeysAreTypedAgain() async {
@@ -564,6 +617,21 @@ final class KeyReleaseTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(perCharacter, 0.020)
         XCTAssertLessThan(perCharacter, 0.035)
         XCTAssertEqual(reports.last, nothingHeld)
+    }
+
+    /// The rest of the text would go to the window that the user has just clicked into.
+    func testAITypingStopsAtOnceWhenTheUserClicks() async {
+        for fast in [false, true] {
+            port.reports = []
+            Task { try? await Task.sleep(nanoseconds: 300_000_000); AppStatus.lastUserInput = Date() }
+            let result = await MCPTypeTextTool.type(String(repeating: "ab", count: 100), fast: fast)
+            XCTAssertEqual(result.isError, true)
+            let typed = reports.filter { $0 != nothingHeld }.count
+            XCTAssertTrue((5...50).contains(typed), "\(typed) of 200 characters")
+            XCTAssertEqual(reports.last, nothingHeld)
+        }
+        let next = await MCPTypeTextTool.type("ab")
+        XCTAssertNil(next.isError, "only what the user does meanwhile counts")
     }
 
     func testFastTypingLosesNoCharacters() async {

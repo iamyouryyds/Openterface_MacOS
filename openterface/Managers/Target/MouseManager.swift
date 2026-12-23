@@ -168,6 +168,7 @@ class MouseManager: MouseManagerProtocol {
     /// Enqueue a mouse event for processing
     /// Implements throttling based on Hz limit and strategic dropping when queue exceeds capacity
     private func enqueueMouseEvent(_ event: MouseEventQueueItem) {
+        if event.mouseEvent != 0 { AppStatus.lastUserInput = Date() }
         mouseEventQueue.async { [weak self] in
             guard let self = self else { return }
             

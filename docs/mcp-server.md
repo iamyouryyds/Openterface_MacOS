@@ -285,6 +285,8 @@ The KVM has no clipboard channel, so the tool opens the Run dialog, starts an In
 
 Opening Edge takes most of the time. With `keep_open` the window stays open for the next call, which switches to it only after its page shows that it is in front.
 
+It also stops as soon as the user clicks or presses a key in Openterface, or another window covers the page, because the rest of the text could go to the wrong window. `type_text` stops in the same way.
+
 This replaces the target's clipboard. Security software on managed computers may report the PowerShell command.
 
 **Parameters:**
