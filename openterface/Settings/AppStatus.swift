@@ -119,7 +119,8 @@ struct AppStatus {
     // Host machine Caps Lock state
     static var isHostCapLockOn: Bool = false
     static var isScrollOn: Bool = false
-    static var switchToTarget: Bool = false
+    // The switch is at the target until the hardware says otherwise, so that the toolbar does not change after each launch.
+    static var switchToTarget: Bool = true
     
     static var videoFirmwareVersion: String = ""
     static var hasHdmiSignal: Bool?
@@ -173,7 +174,7 @@ struct AppStatus {
     static var remoteBandwidthMBps: Double = 0
     
     static var isUSBSwitchConnectToTarget: Bool = true
-    static var isHardwareSwitchOn: Bool = false {
+    static var isHardwareSwitchOn: Bool = true {
         didSet {
             if oldValue != isHardwareSwitchOn {
                 // Code to be executed when the value changes
@@ -185,7 +186,7 @@ struct AppStatus {
     // Current SD card direction reported by CH32V208 control chipset
     static var sdCardDirection: SDCardDirection = .unknown
     
-    static var isSoftwareSwitchOn: Bool = false {
+    static var isSoftwareSwitchOn: Bool = true {
         didSet {
             if oldValue != isSoftwareSwitchOn {
                 // Code to be executed when the value changes

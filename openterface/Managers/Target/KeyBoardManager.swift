@@ -1290,27 +1290,47 @@ class KeyboardManager: ObservableObject, KeyboardManagerProtocol {
                 return (key: key, modifiers: modifiers)
             }
 
+            // What is down in each report. Slowly, every key goes down and up by itself.
+            var reports: [ArraySlice<(key: UInt16, modifiers: NSEvent.ModifierFlags)>] = []
+            for index in strokes.indices {
+                let stroke = strokes[index], group = reports.last ?? [], previous = reports.dropLast().last ?? []
+                if fast, let first = group.first, group.count < 6, first.modifiers == stroke.modifiers, !(previous + group).contains(where: { $0.key == stroke.key }) {
+                    reports[reports.count - 1].append(stroke)
+                    continue
+                }
+                // The next report also releases these keys. The same key has to go up first, and so does any key before
+                // Shift changes: Windows lost capitals when both were in one report.
+                if let first = group.first, !fast || first.modifiers != stroke.modifiers || group.contains(where: { $0.key == stroke.key }) {
+                    reports.append([])
+                }
+                reports.append([stroke])
+            }
+
+            // A Windows target got every character at 8 ms per report and lost some at 5 ms. At 9600 baud a report takes
+            // 15 ms: sent faster, a long text would wait at the serial port and still be typed after a click elsewhere.
+            // macOS sleeps 2 to 3 ms longer than asked.
+            let isSlowPort = SerialPortManager.shared.baudrate == SerialProtocolCommands.LOWSPEED_BAUDRATE
+            let pause: UInt32 = isSlowPort ? 13_000 : fast ? 8_000 : 10_000
+
             let startedAt = Date()
             var cancelledAtIndex: Int? = nil
             var lastProgress: Double = 0
-            for (index, stroke) in strokes.enumerated() {
+            var index = 0
+            for report in reports + [[]] {
                 if self.isPasteCancellationRequested || (byAI && AppStatus.lastUserInput > startedAt) {
                     cancelledAtIndex = index
                     break
                 }
 
-                // A Windows target got every character at 8 ms per report and lost some at 5 ms.
-                mapper.pressKey(keys: [stroke.key], modifiers: stroke.modifiers)
-                usleep(10_000)
-                // When typing fast the next press also releases this key. The same key has to go up first, and so
-                // does any key before Shift changes: Windows lost capitals when both were in one report.
-                let next = index + 1 < total ? strokes[index + 1] : stroke
-                if !fast || next.key == stroke.key || next.modifiers != stroke.modifiers {
+                if let first = report.first {
+                    mapper.pressKey(keys: report.map(\.key), modifiers: first.modifiers)
+                } else {
                     mapper.releaseKey(keys: pressedKeysSnapshot)
-                    usleep(10_000)
                 }
+                usleep(pause)
 
-                lastProgress = Double(index + 1) / Double(total)
+                index += report.count
+                lastProgress = Double(index) / Double(total)
                 DispatchQueue.main.async { [weak self] in
                     self?.pasteProgress = lastProgress
                 }

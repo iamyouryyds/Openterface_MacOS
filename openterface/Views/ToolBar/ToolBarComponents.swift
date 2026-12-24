@@ -74,7 +74,9 @@ struct SerialInfoView: View {
                 .font(.system(size: 16))
                 .foregroundColor(.primary)
             // always display port name and baud/Hz; ignore configuration state
-            Text("\(portName)\n\(baudRate) bps, \(processingHz)Hz")
+            (Text(verbatim: "\(portName)\n")
+                + Text("\(baudRate) bps").foregroundColor(baudRate == SerialProtocolCommands.HIGHSPEED_BAUDRATE ? .green : .red)
+                + Text(verbatim: ", \(processingHz)Hz"))
                 .font(.system(size: 9, weight: .medium))
                 .fixedSize(horizontal: false, vertical: true)
                 .multilineTextAlignment(.leading)

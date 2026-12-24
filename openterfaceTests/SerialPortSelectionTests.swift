@@ -76,4 +76,30 @@ final class SerialPortSelectionTests: XCTestCase {
         XCTAssertNil(SerialPortManager.selectSerialPort(candidates: candidates, expectedLocationID: kvmLocation))
         XCTAssertNil(SerialPortManager.selectSerialPort(candidates: candidates, expectedLocationID: nil))
     }
+
+    /// The factory reset after failed attempts left the chip at 9600, and that was saved as the user's choice.
+    func testOnlyTheUserChoosesTheLowSpeed() {
+        let settings = UserSettings.shared, previous = (settings.preferredBaudrate, settings.controlMode)
+        defer { (settings.preferredBaudrate, settings.controlMode) = previous }
+        let port = SerialPortManager.shared
+        settings.preferredBaudrate = .highSpeed
+        port.updateDeviceConfiguration(baudrate: 9600, mode: settings.controlMode.modeByteValue)
+        XCTAssertEqual(settings.preferredBaudrate, .highSpeed)
+        XCTAssertEqual(port.baudrate, 9600, "the toolbar shows what the chip uses")
+
+        settings.preferredBaudrate = .lowSpeed
+        port.updateDeviceConfiguration(baudrate: 9600, mode: settings.controlMode.modeByteValue)
+        XCTAssertEqual(settings.preferredBaudrate, .lowSpeed)
+        port.updateDeviceConfiguration(baudrate: 115200, mode: settings.controlMode.modeByteValue)
+        XCTAssertEqual(settings.preferredBaudrate, .highSpeed)
+    }
+
+    func testSwitchInTheToolbarFollowsTheHardware() {
+        let previous = AppStatus.isHardwareSwitchOn
+        defer { AppStatus.isHardwareSwitchOn = previous }
+        for isTarget in [true, false, true] {
+            AppStatus.isHardwareSwitchOn = isTarget
+            XCTAssertEqual(AppStatus.switchToTarget, isTarget)
+        }
+    }
 }

@@ -332,12 +332,18 @@ class SerialPortManager: NSObject, ORSSerialPortDelegate, SerialPortManagerProto
 
         let preferredBaud = UserSettings.shared.preferredBaudrate.rawValue
         let preferredMode = UserSettings.shared.controlMode.modeByteValue
+        // The factory reset after failed connection attempts leaves the chip at low speed. That is not the user's choice, and
+        // the toolbar shows it in red. Switching back is left to the user: the target loses the keyboard meanwhile, and
+        // sometimes finds it again only after all cables of the KVM have been unplugged at the same time.
+        let fellBack = baudrate == SerialProtocolCommands.LOWSPEED_BAUDRATE && preferredBaud == SerialProtocolCommands.HIGHSPEED_BAUDRATE
 
         if baudrate != preferredBaud || !modesAreEquivalent(mode, preferredMode) {
             // Device configuration differs - update user settings to match device
             logger.log(content: "Device configuration detected. Expected: baudrate=\(preferredBaud) mode=0x\(String(format: "%02X", preferredMode)), Got: baudrate=\(baudrate) mode=0x\(String(format: "%02X", mode)). Updating user settings...")
 
-            if let baudrateOption = BaudrateOption(rawValue: baudrate) {
+            if fellBack {
+                logger.log(content: "The chip fell back to low speed, keeping the preferred baudrate")
+            } else if let baudrateOption = BaudrateOption(rawValue: baudrate) {
                 UserSettings.shared.preferredBaudrate = baudrateOption
                 logger.log(content: "Updated user preferred baudrate to \(baudrate)")
             } else {
@@ -1080,6 +1086,7 @@ class SerialPortManager: NSObject, ORSSerialPortDelegate, SerialPortManagerProto
     /// Uses `force: true` to ensure commands are sent during device reconfiguration.
     public func resetDeviceToBaudrate(_ preferredBaud: Int) {
         logger.log(content: "Reset to baudrate \(preferredBaud)")
+        if let option = BaudrateOption(rawValue: preferredBaud) { UserSettings.shared.preferredBaudrate = option }
         self.isConfiguring = true
         
         // Get user's preferred control mode
@@ -1129,7 +1136,8 @@ class SerialPortManager: NSObject, ORSSerialPortDelegate, SerialPortManagerProto
                 let command = makeSetParaCfgCommand(baudrate: preferredBaud, modeByte: preferredMode.modeByteValue)
                 self.sendAsyncCommand(command: command, force: true)
                 logger.log(content: "Set param command: \(command.map { String(format: "%02X", $0) }.joined(separator: " "))")
-                resetHidChipAndReconnect(priorityBaudrate: targetBaudrate)
+                // Tries the preferred baudrate first, then the other: the chip stays there when it missed the command.
+                resetHidChipAndReconnect()
             }
         }
     }

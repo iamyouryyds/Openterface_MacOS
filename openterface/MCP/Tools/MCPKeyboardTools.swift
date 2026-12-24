@@ -53,17 +53,22 @@ final class MCPTypeTextTool: MCPToolHandler {
 /// Types and presses keys in small steps, and looks at the target's screen in between.
 class MCPCheckedTool {
     fileprivate unowned let registry: MCPToolRegistry
-    fileprivate var lastScreen = ""
+    fileprivate var lastLines: [String] = []
+    fileprivate var lastScreen: String { lastLines.joined() }
     fileprivate var startedAt = Date()
 
-    init(registry: MCPToolRegistry) {
+    /// Six keys at a time. Consoles and web pages keep up with it, other text fields may not.
+    fileprivate let typeFast: (String) async -> Void
+
+    init(registry: MCPToolRegistry, typeFast: @escaping (String) async -> Void = { _ = await MCPTypeTextTool.type($0, fast: true) }) {
         self.registry = registry
+        self.typeFast = typeFast
     }
 
     fileprivate struct Failure: LocalizedError {
         let errorDescription: String?
     }
-    fileprivate static let interrupted = Failure(errorDescription: "the user clicked or typed, or another window came to the front. Look at the screen before you try again")
+    fileprivate static let interrupted = Failure(errorDescription: "the user clicked or typed in Openterface. Look at the screen before you try again")
 
     fileprivate func type(_ text: String) async throws {
         try stopIfUserTookOver()
@@ -80,13 +85,13 @@ class MCPCheckedTool {
         _ = await registry.handler(for: "press_key")?.execute(arguments: ["keys": keys])
     }
 
-    /// The text on the screen in lower case and without spaces, which OCR does not place reliably. It also reads > as ›.
+    /// The text on the screen in lower case and without spaces, which OCR does not place reliably. It also reads > as › or ≥.
     fileprivate func readScreen() async -> String {
         // Let the target draw what was sent, and the video show it.
         try? await Task.sleep(nanoseconds: 300_000_000)
         let content = await registry.handler(for: "ocr_screen")?.execute(arguments: [:]).content ?? []
-        lastScreen = content.map { if case .text(let text) = $0 { return text } else { return "" } }.joined().lowercased().filter { !$0.isWhitespace }
-            .replacingOccurrences(of: "›", with: ">")
+        lastLines = content.map { if case .text(let text) = $0 { return text } else { return "" } }.joined().lowercased()
+            .replacingOccurrences(of: "[›≥＞]", with: ">", options: .regularExpression).components(separatedBy: "\n").map { $0.filter { !$0.isWhitespace } }
         return lastScreen
     }
 
@@ -121,7 +126,7 @@ final class MCPRunCommandTool: MCPCheckedTool, MCPToolHandler {
         screenshot. Always use it for commands instead of type_text: it clicks the window's title bar to give it the \
         focus, types a test text, switches a Chinese input method to English, and types the command and <Enter> only \
         after the test text showed up at the prompt. For more commands in the same window pass the same x and y: the \
-        test is then skipped as long as nothing else was sent to the target.
+        test is then skipped as long as no click or window switch came in between.
         """,
         inputSchema: MCPInputSchema(
             properties: [
@@ -144,17 +149,15 @@ final class MCPRunCommandTool: MCPCheckedTool, MCPToolHandler {
         startedAt = Date()
         if let click = await registry.handler(for: "left_click")?.execute(arguments: ["x": x, "y": y]), click.isError == true { return click }
         do {
-            if isTested {
-                try await type(String(typeStart(of: command)))
-            } else {
-                try await testInput()
-                try await type(command)
-            }
+            var rest = Substring(command)
+            if isTested, try await typeStart(of: command) { rest = command.dropFirst(Self.startLength) } else { try await testInput() }
+            try stopIfUserTookOver()
+            await typeFast(String(rest))
             try await press("<Enter>")
             registry.testedTerminal = terminal
-            // PowerShell draws a long line more slowly than the keys arrive.
-            try? await Task.sleep(nanoseconds: 500_000_000 + UInt64(command.count) * 6_000_000)
-            return await result("Typed the command and pressed <Enter>. If the screenshot does not show its result yet, call capture_screen. Do not run it again.", isError: nil)
+            // A client needs longer for another look at the screen. PowerShell draws a long line slowly.
+            let isBack = await waitForScreen(within: 5 + Double(command.count) * 0.006) { _ in promptIsBack(after: command) }
+            return await result(isBack ? "Ran the command: the prompt is back." : "The command is still running. Call capture_screen later. Do not run it again.", isError: nil)
         } catch {
             return await result("Command not run: \(error.localizedDescription).", isError: true)
         }
@@ -169,10 +172,12 @@ final class MCPRunCommandTool: MCPCheckedTool, MCPToolHandler {
         for _ in 1...2 {
             // Digits arrive in any input mode and prove where the keys go. A Chinese input method turns the pinyin
             // into 中文, which OCR misreads on a line of Latin text, so only the pinyin itself is looked for.
+            _ = await readScreen()
+            let before = marksAtPrompt
             try await type("3746 zhongwen ")
             // Without this proof the window in front may be a mail, which <Esc> closes.
-            guard await screenShows([">3746"]) else { throw Self.notAtPrompt("the test text '3746 zhongwen'") }
-            let isEnglish = await screenShows([">3746zhongwen"], within: 1)
+            guard await waitForScreen({ _ in marksAtPrompt > before }) else { throw Self.notAtPrompt("the test text '3746 zhongwen'") }
+            let isEnglish = await screenShows(["3746zhongwen"], within: 1)
             try await press("<Esc>")
             if isEnglish { return }
             try await press("<Ctrl+Space>")
@@ -180,26 +185,61 @@ final class MCPRunCommandTool: MCPCheckedTool, MCPToolHandler {
         throw Failure(errorDescription: "the input method did not switch to English with <Ctrl+Space>")
     }
 
-    /// In a tested window the start of the command takes the place of the test text: types it and returns the rest
-    /// when it showed up at a prompt. The last command may start the same, so there has to be one more than before.
-    private func typeStart(of command: String) async throws -> Substring {
-        let start = String(command.prefix(20))
+    private static let startLength = 20
+
+    /// In a tested window the start of the command takes the place of the test text. Returns whether it showed up at a
+    /// prompt. The last command may start the same, so there has to be one more than before.
+    private func typeStart(of command: String) async throws -> Bool {
+        let start = String(command.prefix(Self.startLength))
         _ = await readScreen()
-        let before = prompts(with: start)
+        let before = commandsAtPrompt(with: start)
         try await type(start)
-        guard await waitForScreen({ _ in prompts(with: start) > before }) else { throw Self.notAtPrompt("the start of the command '\(start)'") }
-        return command.dropFirst(start.count)
+        if await waitForScreen(within: 2, { _ in commandsAtPrompt(with: start) > before }) { return true }
+        // OCR cannot read every command. Digits behind it prove that it is at the prompt, where <Esc> clears the line.
+        let marks = marksAtPrompt
+        try await type("3746")
+        guard await waitForScreen({ _ in marksAtPrompt > marks }) else { throw Self.notAtPrompt("the start of the command '\(start)'") }
+        try await press("<Esc>")
+        return false
     }
 
-    /// The number of prompts on the screen with this text. OCR misreads single characters, mostly l and I.
-    private func prompts(with text: String) -> Int {
-        func readable(_ text: String) -> [Character] {
-            text.lowercased().filter { !$0.isWhitespace }.map { "i1|".contains($0) ? "l" : $0 }
-        }
+    /// OCR misreads single characters, mostly l and I.
+    private func readable(_ text: String) -> [Character] {
+        text.lowercased().filter { !$0.isWhitespace }.map { "i1|".contains($0) ? "l" : $0 }
+    }
+
+    private func shows(_ wanted: [Character], at index: Int, in text: [Character]) -> Bool {
+        Array(text[index...].prefix(wanted.count)).difference(from: wanted).removals.count * 4 <= wanted.count
+    }
+
+    /// Where the prompts with this text end on the screen.
+    private func prompts(with text: String) -> [Int] {
         let wanted = readable(text), screen = readable(lastScreen)
-        return screen.indices.filter { index in
-            screen[index] == ">" && Array(screen[(index + 1)...].prefix(wanted.count)).difference(from: wanted).removals.count * 4 <= wanted.count
+        return screen.indices.filter { screen[$0] == ">" && shows(wanted, at: $0 + 1, in: screen) }
+    }
+
+    /// PowerShell turns the > red while a command is incomplete, and OCR then takes it for a letter. So the path in front
+    /// of it, like C:\Windows, counts as well.
+    private func commandsAtPrompt(with start: String) -> Int {
+        let wanted = readable(start)
+        return prompts(with: start).count + lastLines.filter { line in
+            guard let path = line.range(of: #"[a-z]:\\"#, options: .regularExpression) else { return false }
+            let rest = readable(String(line[path.upperBound...]))
+            return rest.indices.contains { shows(wanted, at: $0, in: rest) }
         }.count
+    }
+
+    /// How often the digits of the test text stand at a prompt.
+    private var marksAtPrompt: Int {
+        lastLines.filter { $0.range(of: #">3746|[a-z]:\\.*3746"#, options: .regularExpression) != nil }
+            .map { $0.components(separatedBy: "3746").count - 1 }.reduce(0, +)
+    }
+
+    /// Whether a prompt like C:\> follows the last such command. Its output may have moved the command off the screen, and
+    /// OCR drops some characters of a long one.
+    private func promptIsBack(after command: String) -> Bool {
+        let screen = readable(lastScreen), end = prompts(with: String(command.prefix(20))).last.map { $0 + readable(command).count * 3 / 4 }
+        return String(screen.dropFirst(end ?? 0)).range(of: #"[a-z]:[^>]{1,200}>"#, options: .regularExpression) != nil
     }
 }
 
@@ -210,7 +250,6 @@ final class MCPRunCommandTool: MCPCheckedTool, MCPToolHandler {
 /// which companies often block. Every step first checks on the screen that the last one worked: without the Run
 /// dialog the command would be typed into the user's window.
 final class MCPPasteTextTool: MCPCheckedTool, MCPToolHandler {
-    private let typeFast: (String) async -> Void
     private static let runDialog = ["typethenameofaprogram", "打开相应的程序"]
     /// What the page in Edge shows while its window is in front. Behind another window it shows PasteIdle.
     private static let pageInFront = ["pasteready", "pastedone", "pastefailed"]
@@ -240,8 +279,7 @@ final class MCPPasteTextTool: MCPCheckedTool, MCPToolHandler {
 
     init(registry: MCPToolRegistry, patience: TimeInterval = 30, typeFast: @escaping (String) async -> Void = { _ = await MCPTypeTextTool.type($0, fast: true) }) {
         self.patience = patience
-        self.typeFast = typeFast
-        super.init(registry: registry)
+        super.init(registry: registry, typeFast: typeFast)
     }
 
     /// Compares the length, so that a lost key cannot paste a wrong text or what was on the clipboard before.
@@ -268,21 +306,35 @@ final class MCPPasteTextTool: MCPCheckedTool, MCPToolHandler {
     }
 
     /// A page that collects the keys of `message`, checks their number, and copies the decoded text. It has no text
-    /// field, so no input method gets in the way. Its large title tells whether the window is in front, and says
-    /// PasteDone only from the copy itself: without it <Ctrl+V> would paste what the user copied before.
-    static let page = """
-        data:text/html,<h1 id=m></h1><script>r='Ready';t='';\
-        setInterval(()=>m.innerText='Paste'+(document.hasFocus()?r:'Idle'),99);\
-        document.oncopy=e=>{e.clipboardData.setData('text/plain',s);e.preventDefault();r='Done'};\
-        onkeydown=e=>{k=e.key;if(k=='Enter'){[n,b]=t.split(',');t='';r='Failed';if(b?.length==n){\
-        s=new TextDecoder('utf-16le').decode(Uint8Array.from(atob(b),c=>c.charCodeAt()));\
-        document.execCommand('copy')}}else if(!k[1]){r='Ready';t+=k}}</script>
-        """
+    /// field, so no input method gets in the way. Its large title tells whether the window is in front and how many keys
+    /// have arrived, and says PasteDone only from the copy itself: without it <Ctrl+V> would paste what the user copied before.
+    static let page: String = {
+        let script = """
+            d=document;r=d.scripts[0].text.length==LEN?'Ready':'Bad';t='';\
+            setInterval(()=>m.innerText='Paste'+(d.hasFocus()?r:'Idle')+(t&&' '+t.length+' keys of '+parseInt(t)),99);\
+            d.oncopy=e=>{e.clipboardData.setData('text/plain',s);e.preventDefault();r='Done'};\
+            onkeydown=async e=>{k=e.key;if(k=='Enter'){[n,b]=t.split(',');t='';try{if(b.length!=n)throw 0;\
+            a=b.match(/../g).map(x=>[...x].reduce((v,c)=>v*16+('\(alphabet)'.indexOf(c)&15),0));\
+            s=await new Response(new Blob([Uint8Array.from(a)]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();\
+            r='Failed';d.execCommand('copy')}catch{r='Failed'}}else if(!k[1]){r='Ready';t+=k}}
+            """
+        // Three digits like the placeholder. Tells whether a key was lost while the page itself was typed.
+        return "data:text/html,<h1 id=m></h1><script>\(script.replacingOccurrences(of: "LEN", with: "\(script.count)"))</script>"
+    }()
+    /// Two keys for each value of four bits, all without Shift. One report can press six keys, but none that is still
+    /// down from the last one, so equal values take turns between their two keys.
+    private static let alphabet = "abcdefghijklmnopqrstuvwxyz234567"
 
     /// The first <Enter> clears what an interrupted message may have left on the page.
     static func message(_ text: String) -> String {
         let windowsLines = text.replacingOccurrences(of: "\r\n", with: "\n").replacingOccurrences(of: "\n", with: "\r\n")
-        let encoded = windowsLines.data(using: .utf16LittleEndian)!.base64EncodedString()
+        guard let bytes = try? (Data(windowsLines.utf8) as NSData).compressed(using: .zlib) as Data else { return "\n\n" }
+        let keys = Array(alphabet)
+        var encoded = "", uses = Array(repeating: 0, count: 16)
+        for value in bytes.flatMap({ [Int($0 >> 4), Int($0 & 15)] }) {
+            encoded.append(keys[value + uses[value] % 2 * 16])
+            uses[value] += 1
+        }
         return "\n\(encoded.count),\(encoded)\n"
     }
 
@@ -326,16 +378,20 @@ final class MCPPasteTextTool: MCPCheckedTool, MCPToolHandler {
         }
         let message = Array(Self.message(text))
         for typeKeys in [typeFast, type] {
-            // Looks at the page in between and before the last <Enter>: after a click into another window, the rest
-            // would be typed and sent there.
-            for start in stride(from: 0, to: message.count - 1, by: 400) {
+            // The target takes the keys more slowly than they are sent. Lets it catch up in between and before the last
+            // <Enter>: after a click into another window, all keys that still wait would be typed and sent there.
+            for start in stride(from: 0, to: message.count - 1, by: 800) {
                 try stopIfUserTookOver()
-                try await typeKeys(String(message[start..<min(start + 400, message.count - 1)]))
-                guard await screenShows(Self.pageInFront, within: 1) else { throw Self.interrupted }
+                let end = min(start + 800, message.count - 1)
+                try await typeKeys(String(message[start..<end]))
+                // The first key is the <Enter> that clears the page.
+                try await waitForPage { (self.keysOnPage ?? 0) >= max(1, end - 1 - 200) }
             }
             try stopIfUserTookOver()
             try await typeKeys("\n")
-            guard await screenShows(["pastedone", "pastefailed"]) else { throw Self.interrupted }
+            try await waitForPage(patience: 10 + Double(message.count) / 100) {
+                self.lastScreen.contains("pastedone") || self.lastScreen.contains("pastefailed")
+            }
             if lastScreen.contains("pastedone") {
                 try await leaveEdge(open: keepOpen)
                 return true
@@ -343,6 +399,32 @@ final class MCPPasteTextTool: MCPCheckedTool, MCPToolHandler {
         }
         try await leaveEdge(open: false)
         return false
+    }
+
+    /// How many keys the page has taken, as its title says.
+    private var keysOnPage: Int? {
+        guard let title = lastScreen.range(of: "paste(ready|done|failed)[0-9oli]+keys", options: .regularExpression) else { return nil }
+        let digits = lastScreen[title].dropLast(4).drop { !"0123456789".contains($0) }
+        return Int(String(digits.map { $0 == "o" ? "0" : "li".contains($0) ? "1" : $0 }))
+    }
+
+    /// Waits as long as more keys arrive on the page. `patience` is how long their number may stay the same.
+    private func waitForPage(patience: TimeInterval = 10, until isRight: () -> Bool) async throws {
+        var keys = keysOnPage, changedAt = Date(), seenAt = Date()
+        while true {
+            _ = await readScreen()
+            try stopIfUserTookOver()
+            if isRight() { return }
+            // OCR may miss the page once.
+            if Self.pageInFront.contains(where: lastScreen.contains) { seenAt = Date() }
+            guard !lastScreen.contains("pasteidle"), Date().timeIntervalSince(seenAt) < 5 else {
+                throw Failure(errorDescription: "another window came to the front of the Edge window. Bring the destination to the front, click into its text and try again")
+            }
+            if let current = keysOnPage, current != keys { (keys, changedAt) = (current, Date()) }
+            guard Date().timeIntervalSince(changedAt) < patience else {
+                throw Failure(errorDescription: "the target stopped taking keys after \(keys ?? 0). Nobody clicked. Wait until it responds again, then try again")
+            }
+        }
     }
 
     /// Finds the window that an earlier call left open, without typing anything into the others.
@@ -375,10 +457,13 @@ final class MCPPasteTextTool: MCPCheckedTool, MCPToolHandler {
 
         try await press("<Ctrl+L>")
         if try await switchToEnglish(clearingWith: "<Ctrl+A>") {
-            try await type(Self.page)
-            // Delete removes what the address bar may have completed.
-            try await press("<Delete> <Enter>")
-            edgeIsOpen = await screenShows(["pasteready"], within: patience)
+            for (typeKeys, seconds) in [(typeFast, 3), (type, patience)] where !edgeIsOpen {
+                try await press("<Ctrl+L>")
+                try await typeKeys(Self.page)
+                // Delete removes what the address bar may have completed.
+                try await press("<Delete> <Enter>")
+                edgeIsOpen = await screenShows(["pasteready"], within: seconds)
+            }
         }
         if !edgeIsOpen { try await press("<Ctrl+W>") }
         return edgeIsOpen

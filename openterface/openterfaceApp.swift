@@ -97,7 +97,7 @@ struct openterfaceApp: App {
     @State private var mouseHideTitle = UserSettings.shared.isAbsoluteModeMouseHide ? String(localized: "Always Show Host Cursor") : String(localized: "Auto-hide in Control Mode")
     @State private var pasteBehaviorTitle = String(localized: "Ask Every Time")
     
-    @State private var _switchToTarget = false
+    @State private var _switchToTarget = AppStatus.switchToTarget
     @State private var _isRecording = false
     @State private var _canTakePicture = false
     @State private var _isAudioEnabled = UserSettings.shared.isAudioEnabled  // Initialize with saved preference

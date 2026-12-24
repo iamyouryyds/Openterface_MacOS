@@ -18,12 +18,21 @@ final class MCPToolRegistry {
         "paste_text", "run_command", "run_actions"
     ]
 
-    /// The title bar of the terminal that `run_command` used last. Whatever else is sent to the target may change the
-    /// window there or its input method, so it is forgotten then.
+    /// The title bar of the terminal that `run_command` used last. It is forgotten when another tool may have
+    /// changed the window there or its input method.
     var testedTerminal: CGPoint?
 
     init(isTargetInputReady: @escaping () async -> Bool = MCPToolRegistry.queryTargetInput) {
         self.isTargetInputReady = isTargetInputReady
+    }
+
+    /// Text and plain keys, such as an answer to a command and <Enter>, stay in the window that has the focus.
+    static func mayChangeWindow(_ tool: String, _ arguments: [String: Any]) -> Bool {
+        switch tool {
+        case "run_command", "run_actions", "type_text", "move_mouse": return false
+        case "press_key": return (arguments["keys"] as? String ?? "").range(of: "alt|opt|win|cmd|command|super|meta|space|esc", options: [.regularExpression, .caseInsensitive]) != nil
+        default: return inputTools.contains(tool)
+        }
     }
 
     func register(_ handler: MCPToolHandler) {
@@ -64,7 +73,7 @@ final class MCPToolRegistry {
                 isError: true
             )
         }
-        if Self.inputTools.subtracting(["run_command", "run_actions"]).contains(name) { testedTerminal = nil }
+        if Self.mayChangeWindow(name, arguments) { testedTerminal = nil }
         return await handler.execute(arguments: arguments)
     }
 

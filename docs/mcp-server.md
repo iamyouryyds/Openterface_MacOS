@@ -283,7 +283,9 @@ Run a command in a PowerShell or Command Prompt window that is visible on a Wind
 
 A command that is typed blindly ends up in the window that has the focus, or a Chinese input method composes it. The tool clicks the window's title bar, types the test text `3746 zhongwen`, and reads the screen. Only when the text shows up right after a prompt that ends with `>` does it clear the line, type the command and press `<Enter>`. When only the digits show up there, a Chinese input method has composed the rest: the tool switches it with `<Ctrl+Space>` and tries once more. Otherwise it runs nothing and returns an error with a screenshot.
 
-A window is tested only once. When the next call has the same `x` and `y`, and neither another tool nor the user sent anything to the target in between, the tool types the first 20 characters of the command in place of the test text. It types the rest and presses `<Enter>` only after they showed up at a prompt.
+A window is tested only once. When the next call has the same `x` and `y`, and there was no click, window switch or input of the user in between, the tool types the first 20 characters of the command in place of the test text. It types the rest and presses `<Enter>` only after they showed up at a prompt.
+
+The call returns when the prompt is back, so the screenshot shows the result. After about 5 seconds it returns anyway and says that the command is still running.
 
 **Parameters:**
 | Name | Type | Required | Description |
@@ -304,7 +306,7 @@ A window is tested only once. When the next call has the same `x` and `y`, and n
 
 Paste any text, including Chinese, at the cursor of a logged-in Windows target, and return a screenshot. Click into the destination's text first; the call does the rest.
 
-The KVM has no clipboard channel, so the tool opens the Run dialog, starts an InPrivate Edge window with a small page, and types the encoded text there. The page decodes it and copies it, and the tool presses `<Ctrl+V>` in the destination. This needs no administrator rights and no Chinese input method. When Edge does not work, the tool uses a PowerShell window instead. It reads the screen before each step, switches a Chinese input method to English with `<Ctrl+Space>`, and stops with an error when a step does not show. Windows must be in English or Simplified Chinese.
+The KVM has no clipboard channel, so the tool opens the Run dialog, starts an InPrivate Edge window with a small page, and types the compressed text there. The page shows how many keys have arrived, and the tool sends more only when most of them have. The page then decodes the text and copies it, and the tool presses `<Ctrl+V>` in the destination. This needs no administrator rights and no Chinese input method. When Edge does not work, the tool uses a PowerShell window instead. It reads the screen before each step, switches a Chinese input method to English with `<Ctrl+Space>`, and stops with an error when a step does not show. Windows must be in English or Simplified Chinese.
 
 Opening Edge takes most of the time. With `keep_open` the window stays open for the next call, which switches to it only after its page shows that it is in front.
 

@@ -12,7 +12,8 @@ final class MCPRunActionsTool: MCPToolHandler {
         description: """
         Run several input tools in order and return a screenshot taken after the last one. Much faster than separate \
         calls: use it whenever the next steps do not depend on seeing the screen in between. Stops at the first action \
-        that fails. Add a wait while a window opens. Example: [{"tool": "press_key", "keys": "<Win+R>"}, \
+        that fails. The screenshot comes 500 ms after the last action, which is enough for menus, clicks and switching \
+        windows: add a wait only after starting a program (about 2000 ms) or loading a page. Example: [{"tool": "press_key", "keys": "<Win+R>"}, \
         {"tool": "wait", "ms": 800}, {"tool": "type_text", "text": "notepad"}, {"tool": "press_key", "keys": "<Enter>"}]
         """,
         inputSchema: MCPInputSchema(
@@ -51,7 +52,7 @@ final class MCPRunActionsTool: MCPToolHandler {
                 try? await Task.sleep(nanoseconds: UInt64(ms) * 1_000_000)
                 continue
             }
-            if name != "run_command" { registry.testedTerminal = nil }
+            if MCPToolRegistry.mayChangeWindow(name, action) { registry.testedTerminal = nil }
             guard let result = await registry.handler(for: name)?.execute(arguments: action) else { continue }
             if result.isError == true {
                 return MCPCallToolResult(content: log + result.content + [.text("Stopped at \(name): the actions after it were not executed")], isError: true)

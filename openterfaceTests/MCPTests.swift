@@ -178,6 +178,13 @@ final class MCPToolTests: XCTestCase {
         XCTAssertEqual(lines.joined(), String(repeating: #"\u4e2d"#, count: 100))
     }
 
+    /// What the page in Edge makes of the typed keys.
+    private static func decode(_ keys: String) -> String {
+        let values = keys.map { UInt8(Array("abcdefghijklmnopqrstuvwxyz234567").firstIndex(of: $0)! % 16) }
+        let bytes = stride(from: 0, to: values.count - 1, by: 2).map { values[$0] << 4 | values[$0 + 1] }
+        return String(decoding: try! (Data(bytes) as NSData).decompressed(using: .zlib) as Data, as: UTF8.self)
+    }
+
     /// A Windows target: its windows, their input method, and what `ocr_screen` reads there.
     private final class WindowsTarget {
         enum Window { case app, other, run, noEdge, edge, page, console, failed }
@@ -191,7 +198,32 @@ final class MCPToolTests: XCTestCase {
         /// The user clicks in Openterface while a text that starts like this is typed.
         var userClicksDuring: String?
         var app = "", other = "", line = "", clipboard = "old", keys: [String] = []
-        private var expected = 0, page = "Ready", pageKeys = ""
+        private var expected = 0, page = "Ready", pageKeys = "", waiting = Substring()
+        /// How many keys the page takes each time the screen is read, how many it takes at all, and which reads fail.
+        var speed = Int.max, stopsAfter = Int.max, unreadable: (Int) -> Bool = { _ in false }
+        private(set) var longestQueue = 0
+        private var reads = 0
+
+        func read() -> String {
+            reads += 1
+            takeKeys()
+            return unreadable(reads) ? "" : screen
+        }
+
+        /// The page takes the keys that wait for it.
+        private func takeKeys() {
+            let count = min(speed, stopsAfter, waiting.count)
+            if stopsAfter != .max { stopsAfter -= count }
+            for key in waiting.prefix(count) {
+                guard key == "\n" else { pageKeys.append(key); page = "Ready"; continue }
+                let message = pageKeys.dropLast(pageKeys.isEmpty ? 0 : losesKeys).components(separatedBy: ",")
+                if !pageKeys.isEmpty { losesKeys = max(losesKeys - 1, 0) }
+                pageKeys = ""
+                page = message.count == 2 && message[1].count == Int(message[0]) ? "Done" : "Failed"
+                if page == "Done" { clipboard = MCPToolTests.decode(message[1]) }
+            }
+            waiting = waiting.dropFirst(count)
+        }
 
         var screen: String {
             let behind = windows.dropFirst().contains(.page) ? "PasteIdle" : ""
@@ -200,7 +232,7 @@ final class MCPToolTests: XCTestCase {
             case .run: return "Type the name of a program, folder, document, or Internet\nOpen: \(line.suffix(45))" + behind
             case .noEdge: return "Windows cannot find 'msedge'. Make sure you typed the name correctly"
             case .edge: return "PasteHere \(line)"
-            case .page: return showsPages ? "Paste\(page)" : "This page is blocked"
+            case .page: return showsPages ? "Paste\(page)" + (pageKeys.isEmpty ? "" : " \(pageKeys.count) keys of 9") : "This page is blocked"
             case .console: return "Windows PowerShell\nPasteReady: \(line)"
             case .failed: return "PasteReady:\nPasteFailed:"
             }
@@ -219,6 +251,7 @@ final class MCPToolTests: XCTestCase {
             case ("<Enter>", .run):
                 guard startsPowerShell, let length = line.components(separatedBy: "-eq ").last?.prefix(while: \.isNumber) else { windows.removeFirst(); return }
                 expected = Int(length)!; windows[0] = .console; line = ""; chinese = startsChinese
+            case ("<Ctrl+L>", .page): windows[0] = .edge; line = ""
             case ("<Delete> <Enter>", .edge): windows[0] = .page; page = "Ready"; line = ""
             case ("<Esc>", .run), ("<Esc> <Esc>", .noEdge), ("<Ctrl+W>", .edge), ("<Ctrl+W>", .page),
                  ("<Enter> <Enter>", .failed), ("<Enter> <Enter>", .console): windows.removeFirst()
@@ -234,14 +267,9 @@ final class MCPToolTests: XCTestCase {
             case .app: app += text
             case .other: other += text
             case .page:
-                for key in text {
-                    guard key == "\n" else { pageKeys.append(key); page = "Ready"; continue }
-                    let message = pageKeys.dropLast(pageKeys.isEmpty ? 0 : losesKeys).components(separatedBy: ",")
-                    if !pageKeys.isEmpty { losesKeys = max(losesKeys - 1, 0) }
-                    pageKeys = ""
-                    page = message.count == 2 && message[1].count == Int(message[0]) ? "Done" : "Failed"
-                    if page == "Done" { clipboard = String(data: Data(base64Encoded: message[1])!, encoding: .utf16LittleEndian)! }
-                }
+                waiting += text
+                longestQueue = max(longestQueue, waiting.count)
+                if speed == .max { takeKeys() }
                 clickAfter -= 1
                 if clickAfter == 0 { windows.insert(.other, at: 0) }
             case .console where text.hasSuffix("\n\n"):
@@ -260,7 +288,7 @@ final class MCPToolTests: XCTestCase {
         }
         add("press_key") { target.press($0["keys"] as! String); return "" }
         add("type_text") { target.type($0["text"] as! String); return "" }
-        add("ocr_screen") { _ in target.screen }
+        add("ocr_screen") { _ in target.read() }
         add("capture_screen") { _ in "screenshot" }
         registry.register(MCPPasteTextTool(registry: registry, patience: 1, typeFast: { target.type($0) }))
         return { await registry.callTool(name: "paste_text", arguments: ["text": $0, "keep_open": $1]) }
@@ -283,9 +311,15 @@ final class MCPToolTests: XCTestCase {
         var mail = "", line = "", ran: [String] = [], keys: [String] = [], tests = 0
         /// What OCR makes of the screen.
         var misread: (String) -> String = { $0 }
+        /// How often the screen is read before a command has finished.
+        var runs = 0
+        private var runsStill = 0
 
         var screen: String {
-            misread("To: Li Simon\n\(mail)\n" + ran.map { "PS C:\\Users\\li> \($0)\nresult\n" }.joined() + "PS C:\\Users\\li> \(line)")
+            runsStill -= 1
+            let running = runsStill >= 0
+            let done = (running ? ran.dropLast() : ran[...]).map { "PS C:\\Users\\li> \($0)\nresult\n" }.joined()
+            return misread("To: Li Simon\n\(mail)\n" + done + "PS C:\\Users\\li> " + (running ? ran.last! : line))
         }
 
         func type(_ text: String) {
@@ -300,8 +334,9 @@ final class MCPToolTests: XCTestCase {
             keys.append(chord)
             switch chord {
             case "<Esc>": line = ""
-            case "<Enter>": ran.append(line); line = ""
+            case "<Enter>": ran.append(line); line = ""; runsStill = runs
             case "<Ctrl+Space>": if switches { chinese.toggle() }
+            case "<Ctrl+C>", "<Alt+Tab>": break
             default: XCTFail(chord)
             }
         }
@@ -317,7 +352,7 @@ final class MCPToolTests: XCTestCase {
         add("type_text") { terminal.type($0["text"] as! String); return "" }
         add("ocr_screen") { _ in terminal.screen }
         add("capture_screen") { _ in "screenshot" }
-        registry.register(MCPRunCommandTool(registry: registry))
+        registry.register(MCPRunCommandTool(registry: registry, typeFast: { terminal.type($0) }))
         registry.register(MCPRunActionsTool(registry: registry))
         return registry
     }
@@ -362,6 +397,18 @@ final class MCPToolTests: XCTestCase {
         XCTAssertEqual(terminal.ran, [])
     }
 
+    func testScreenshotWaitsForTheResultOfACommand() async {
+        for (runs, finishes) in [(0, true), (3, true), (100, false)] {
+            let terminal = Terminal(), started = Date()
+            terminal.runs = runs
+            let result = await run("Get-ChildItem C:\\Windows\\Temp -Recurse", in: terminal)
+            let text = result.content.map { if case .text(let text) = $0 { return text } else { return "" } }.joined()
+            XCTAssertEqual(text.contains("still running"), !finishes, text)
+            XCTAssertEqual(terminal.ran.count, 1)
+            XCTAssertLessThan(Date().timeIntervalSince(started), 9)
+        }
+    }
+
     func testOnlyTheFirstCommandInAWindowNeedsTheTestText() async {
         let terminal = Terminal(), registry = tools(for: terminal)
         // The same command twice, a short one, and one that is longer than what is checked at the prompt.
@@ -370,6 +417,9 @@ final class MCPToolTests: XCTestCase {
             let result = await run(command, in: terminal, with: registry)
             XCTAssertNil(result.isError, command)
             _ = await registry.callTool(name: "capture_screen", arguments: [:])
+            // An answer to what the command asked
+            _ = await registry.callTool(name: "press_key", arguments: ["keys": "<Ctrl+C>"])
+            _ = await registry.callTool(name: "type_text", arguments: ["text": ""])
         }
         let batch = await registry.callTool(name: "run_actions", arguments: ["actions": [
             ["tool": "run_command", "command": "cls", "x": 10, "y": 10], ["tool": "wait", "ms": 1], ["tool": "run_command", "command": "dir", "x": 10, "y": 10]
@@ -384,6 +434,7 @@ final class MCPToolTests: XCTestCase {
         let events: [(String, () async -> Void)] = [
             ("a command in another window", { _ = await self.run("dir", in: terminal, with: registry, x: 500) }),
             ("another tool", { _ = await registry.callTool(name: "left_click", arguments: [:]) }),
+            ("a switch between windows", { _ = await registry.callTool(name: "press_key", arguments: ["keys": "<Alt+Tab>"]) }),
             ("another tool in a batch", { _ = await registry.callTool(name: "run_actions", arguments: ["actions": [["tool": "left_click"]]]) }),
             ("a click of the user", { AppStatus.lastUserInput = Date() })
         ]
@@ -403,7 +454,7 @@ final class MCPToolTests: XCTestCase {
         (terminal.opensOnClick, terminal.isInFront) = (false, false)
         let result = await run("Get-ItemProperty HKLM:\\SOFTWARE\\Microsoft", in: terminal, with: registry)
         XCTAssertEqual(result.isError, true)
-        XCTAssertEqual(terminal.mail, "Get-ItemProperty HKL", "the last command starts the same and is still on the screen")
+        XCTAssertEqual(terminal.mail, "Get-ItemProperty HKL3746", "the last command starts the same and is still on the screen")
         XCTAssertEqual(terminal.keys, keys)
 
         terminal.opensOnClick = true
@@ -414,12 +465,37 @@ final class MCPToolTests: XCTestCase {
 
     func testMisreadCharactersDoNotStopACommand() async {
         let terminal = Terminal(), registry = tools(for: terminal)
-        terminal.misread = { $0.replacingOccurrences(of: "$e", with: "Se").replacingOccurrences(of: "li", with: "1i").replacingOccurrences(of: "ls", with: "Is") }
+        terminal.misread = { $0.replacingOccurrences(of: "$e", with: "Se").replacingOccurrences(of: "li", with: "1i").replacingOccurrences(of: "ls", with: "Is").replacingOccurrences(of: ">", with: "≥") }
         for command in ["Get-Date", "$env:PATH -split ';'", "ls"] {
             let result = await run(command, in: terminal, with: registry)
             XCTAssertNil(result.isError, command)
         }
         XCTAssertEqual(terminal.tests, 1)
+    }
+
+    func testCommandThatCannotBeReadIsStillRun() async {
+        let terminal = Terminal(), registry = tools(for: terminal)
+        // PowerShell shows a red > while a quote is open.
+        terminal.misread = { $0.replacingOccurrences(of: "$x='(/OfFXtN`L_} ,m{", with: "§*'(").replacingOccurrences(of: "> Get", with: "i Get") }
+        let commands = ["dir", "$x='(/OfFXtN`L_} ,m{'", "dir", "Get-Date -Format \"yyyy/MM/dd\"", "Get-Date"]
+        for command in commands {
+            let result = await run(command, in: terminal, with: registry)
+            XCTAssertNil(result.isError, command)
+        }
+        XCTAssertEqual(terminal.ran, commands)
+        XCTAssertEqual(terminal.tests, 2, "at first and after the one that OCR cannot read")
+    }
+
+    func testWhatIsLeftFromAnInterruptedTestProvesNothing() async {
+        let terminal = Terminal(), registry = tools(for: terminal)
+        (terminal.line, terminal.opensOnClick) = ("3746 zhongwen ", false)
+        let astray = await run("dir", in: terminal, with: registry)
+        XCTAssertEqual(astray.isError, true)
+        XCTAssertEqual(terminal.keys, [], "<Esc> would close the mail")
+        terminal.opensOnClick = true
+        let result = await run("dir", in: terminal, with: registry)
+        XCTAssertNil(result.isError)
+        XCTAssertEqual(terminal.ran, ["dir"])
     }
 
     func testOnlyOneLineOfASCIICanBeRun() async {
@@ -454,23 +530,32 @@ final class MCPToolTests: XCTestCase {
     /// Runs the script of the page in Edge. `copies` tells whether the browser lets it write to the clipboard.
     private func typeIntoPage(_ message: String, copies: Bool) throws -> (title: String, clipboard: String) {
         let context = try XCTUnwrap(JSContext())
+        let script = MCPPasteTextTool.page.components(separatedBy: "<script>")[1].replacingOccurrences(of: "</script>", with: "")
+        context.setObject(script, forKeyedSubscript: "script" as NSString)
         context.exceptionHandler = { _, error in XCTFail("\(error!)") }
-        let decode: @convention(block) (String) -> String = { String(data: Data(base64Encoded: $0)!, encoding: .utf16LittleEndian)! }
-        context.setObject(decode, forKeyedSubscript: "decode" as NSString)
+        let inflate: @convention(block) ([UInt8]) -> String? = { (try? (Data($0) as NSData).decompressed(using: .zlib)).map { String(decoding: $0 as Data, as: UTF8.self) } }
+        context.setObject(inflate, forKeyedSubscript: "inflate" as NSString)
         context.evaluateScript("""
-            var m = {}, tick, clipboard = 'old', copies = \(copies), setInterval = f => tick = f, atob = b => b, Uint8Array = { from: b => b };
-            class TextDecoder { decode(b) { return decode(b) } }
-            var document = { hasFocus: () => true, execCommand() {
+            var m = {}, tick, clipboard = 'old', copies = \(copies), setInterval = f => tick = f;
+            class DecompressionStream {}
+            class Blob { constructor([bytes]) { this.bytes = bytes } stream() { return { pipeThrough: () => this.bytes } } }
+            class Response { constructor(bytes) { this.bytes = bytes } async text() { return inflate(Array.from(this.bytes)) } }
+            var document = { hasFocus: () => true, scripts: [{ text: script }], execCommand() {
                 if (copies) document.oncopy?.({ clipboardData: { setData: (type, text) => clipboard = text }, preventDefault() {} })
             } };
             """)
-        context.evaluateScript(MCPPasteTextTool.page.components(separatedBy: "<script>")[1].replacingOccurrences(of: "</script>", with: ""))
+        context.evaluateScript(script)
         for key in message.map({ $0 == "\n" ? "Enter" : String($0) }) { context.objectForKeyedSubscript("onkeydown").call(withArguments: [["key": key]]) }
         context.evaluateScript("tick()")
         return (context.evaluateScript("m.innerText").toString(), context.evaluateScript("clipboard").toString())
     }
 
     func testPageReportsOnlyWhatIsOnTheClipboard() throws {
+        let ready = try typeIntoPage("", copies: true)
+        XCTAssertEqual(ready.title, "PasteReady", "the page thinks that its own keys were lost")
+        XCTAssertFalse(MCPPasteTextTool.page.contains("%"), "%16 is one character in an address")
+        let half = try typeIntoPage("\n12,ab", copies: true)
+        XCTAssertEqual(half.title, "PasteReady 5 keys of 12")
         let message = MCPPasteTextTool.message("中 a\n😀")
         let copied = try typeIntoPage(message, copies: true)
         XCTAssertEqual(copied.title, "PasteDone")
@@ -505,7 +590,7 @@ final class MCPToolTests: XCTestCase {
 
     /// It typed on into the other window, for example a chat, and pressed <Enter> there.
     func testTypingStopsWhenTheUserClicksIntoAnotherWindow() async {
-        let text = String(repeating: "中", count: 400)
+        let text = String((0..<400).map { Character(UnicodeScalar(0x4E00 + $0 * 23)!) })
         for clickAfter in 1...3 {
             let target = WindowsTarget()
             target.clickAfter = clickAfter
@@ -521,6 +606,44 @@ final class MCPToolTests: XCTestCase {
             _ = await paste("再来", false)
             XCTAssertEqual(target.app, "再来", "the page still held the first part of the last text")
         }
+    }
+
+    /// The target handles keys more slowly than they are sent. This was reported as a click of the user.
+    func testTextNeedsFewKeysAndNoShift() {
+        let text = String(repeating: "目标机处理按键比发送慢，敲完后还积压着一些。The target is slow.\n", count: 20)
+        let message = MCPPasteTextTool.message(text)
+        XCTAssertLessThan(message.count, text.count * 2)
+        XCTAssertTrue(message.allSatisfy { $0.isLowercase || $0.isNumber || ",\n".contains($0) }, "each change of Shift takes one more report")
+    }
+
+    func testLongTextWaitsForASlowTarget() async {
+        let target = WindowsTarget()
+        target.speed = 100
+        // OCR misses the page now and then.
+        target.unreadable = { $0 % 5 == 0 }
+        let text = String((0..<900).map { Character(UnicodeScalar(0x4E00 + $0 * 23)!) })
+        let result = await pasteTool(on: target)(text, false)
+        XCTAssertNil(result.isError)
+        XCTAssertEqual(target.app, text)
+        XCTAssertLessThanOrEqual(target.longestQueue, 1000, "keys that still wait would go to a window that the user clicks into")
+    }
+
+    func testReasonOfAFailureIsReported() async {
+        func message(_ prepare: (WindowsTarget) -> Void) async -> String {
+            let target = WindowsTarget()
+            prepare(target)
+            let result = await pasteTool(on: target)(String((0..<600).map { Character(UnicodeScalar(0x4E00 + $0 * 23)!) }), false)
+            XCTAssertEqual(result.isError, true)
+            XCTAssertEqual(target.app, "")
+            return result.content.map { if case .text(let text) = $0 { return text } else { return "" } }.joined()
+        }
+        let stuck = await message { $0.speed = 100; $0.stopsAfter = 600 }
+        XCTAssertTrue(stuck.contains("the target stopped"), stuck)
+        let covered = await message { $0.clickAfter = 2 }
+        XCTAssertTrue(covered.contains("another window"), covered)
+        let clicked = await message { $0.userClicksDuring = "\n" }
+        XCTAssertTrue(clicked.contains("the user clicked"), clicked)
+        for other in [stuck, covered] { XCTAssertFalse(other.contains("the user clicked"), other) }
     }
 
     func testNothingMoreIsSentAfterTheUserClicks() async {
@@ -810,7 +933,7 @@ final class KeyReleaseTests: XCTestCase {
 
     func testFastTypingLosesNoCharacters() async {
         /// The keys the target sees going down, with Shift.
-        var presses: [[UInt8]] { zip([nothingHeld] + reports, reports).filter { $1[2] != 0 && $1[2] != $0[2] }.map { [$1[0], $1[2]] } }
+        var presses: [[UInt8]] { zip([nothingHeld] + reports, reports).flatMap { before, after in after[2...].filter { $0 != 0 && !before[2...].contains($0) }.map { [after[0], $0] } } }
         let text = #"aaAAbB1!!1;:'"  Hello,,World..测试[{]}\|-_=+/?`~<>"#
         let typed = MCPPasteTextTool.escapedLines(text).joined(separator: "\n") + "\n\n"
         _ = await MCPTypeTextTool.type(typed)
@@ -826,8 +949,10 @@ final class KeyReleaseTests: XCTestCase {
 
         port.reports = []
         let start = Date()
-        _ = await MCPTypeTextTool.type(String(repeating: #"\u4e2d\u6587"#, count: 10), fast: true)
-        XCTAssertLessThan(Date().timeIntervalSince(start) / 120, 0.018)
+        let message = MCPPasteTextTool.message(text)
+        _ = await MCPTypeTextTool.type(message, fast: true)
+        XCTAssertLessThan(Date().timeIntervalSince(start) / Double(message.count), 0.008, "a report can press six keys")
+        XCTAssertEqual(presses.count, message.count)
     }
 
     // MARK: Mouse
