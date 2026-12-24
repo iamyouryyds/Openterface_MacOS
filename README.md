@@ -1,3 +1,34 @@
+# Openterface KVM MCP 简体中文版
+
+基于 Openterface 官方 v2.2 的改版：界面为简体中文，并加入 MCP，让本机的 AI 能通过 KVM 直接查看和操作另一台电脑。目标机上不需要安装任何软件。
+
+各版本的更新内容见 [Releases](https://github.com/iamyouryyds/Openterface_MacOS/releases)。官方原版说明在本页[下半部分](#welcome-to-openterface-kvm-macos-app)。
+
+## 安装
+
+1. 从[最新版](https://github.com/iamyouryyds/Openterface_MacOS/releases/latest)下载 `Openterface-<版本>-macos-arm64.zip`，解压后把 `openterface.app` 拖进「应用程序」。需要 Apple 芯片的 Mac，已签名并通过苹果公证。
+2. 打开 Openterface，进入「设置 → MCP 服务器」，点「安装 AI (MCP) 连接器」。它会自动接入本机已安装的 AI 客户端，没装的跳过，原有的其他配置会保留。再点一次即可卸载。
+3. 在 AI 客户端里新开一个会话；Claude Desktop 需要重启。每次升级后也要这样做一次，否则已经打开的会话可能报 401。
+
+支持的客户端：Claude Code、Claude Desktop、Codex、Copilot、ZCode (GLM)、Antigravity、Grok Build、Kimi Code、Kimi Desktop。
+
+## 在 AI 里使用
+
+| 客户端 | 方式 |
+| --- | --- |
+| Codex | 输入 `$openterface-kvm`，后面写要做的事 |
+| Claude Code 等支持技能的客户端 | 输入 `/openterface-kvm`，后面写要做的事 |
+| Claude Desktop | 没有斜杠命令，直接说「用 Openterface KVM 看一下目标机」 |
+
+- 使用时 Openterface 要开着，并已连接目标机。
+- AI 的操作会直接执行，Openterface 不弹确认框；AI 客户端自己可能会询问是否允许调用。
+- 你在 Openterface 里点一下鼠标或按一下键盘，AI 正在输入的内容会立刻停下。
+- 服务只监听本机 `127.0.0.1:8765`。
+
+全部工具和参数见 [docs/mcp-server.md](docs/mcp-server.md)（英文）。
+
+---
+
 # Welcome to Openterface KVM MacOS App
 
 [![Watch the video](https://img.youtube.com/vi/r3HNUflWGOY/0.jpg)](https://www.youtube.com/watch?v=r3HNUflWGOY)
