@@ -18,6 +18,10 @@ final class MCPToolRegistry {
         "paste_text", "run_command", "run_actions"
     ]
 
+    /// The title bar of the terminal that `run_command` used last. Whatever else is sent to the target may change the
+    /// window there or its input method, so it is forgotten then.
+    var testedTerminal: CGPoint?
+
     init(isTargetInputReady: @escaping () async -> Bool = MCPToolRegistry.queryTargetInput) {
         self.isTargetInputReady = isTargetInputReady
     }
@@ -60,6 +64,7 @@ final class MCPToolRegistry {
                 isError: true
             )
         }
+        if Self.inputTools.subtracting(["run_command", "run_actions"]).contains(name) { testedTerminal = nil }
         return await handler.execute(arguments: arguments)
     }
 

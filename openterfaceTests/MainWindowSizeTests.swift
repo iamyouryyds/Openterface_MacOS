@@ -255,7 +255,10 @@ final class MainWindowSizeTests: XCTestCase {
         defer { window.delegate = nil }
         for x in [0, 0.5, 1] as [CGFloat] {
             for y in [0, 0.5, 1] as [CGFloat] where x != 0.5 || y != 0.5 {
+                // A Dock at the side gets narrower while it makes room for the icon of the app under test.
+                let before = try XCTUnwrap(window.screen).visibleFrame
                 let frame = drag(NSPoint(x: x, y: y), by: NSSize(width: (x - 0.5) * 1600, height: (y - 0.5) * 1600))
+                let desktop = before.union(try XCTUnwrap(window.screen).visibleFrame)
                 XCTAssertGreaterThan(frame.width, start.width, "dragging \(x), \(y) did nothing")
                 XCTAssertTrue(desktop.insetBy(dx: -1, dy: -1).contains(frame), "dragging \(x), \(y) left the desktop: \(frame)")
             }

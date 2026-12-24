@@ -48,8 +48,10 @@ class AudioManager: ObservableObject, AudioManagerProtocol {
     // Singleton instance
     static let shared = AudioManager()
     
-    // Audio engine
-    private var engine: AVAudioEngine!
+    // Plays the selected input device
+    private var session: AVCaptureSession?
+    // Starting and stopping a session blocks
+    private let sessionQueue = DispatchQueue(label: "com.openterface.audioSession")
     // Audio device ID
     private var audioDeviceId: AudioDeviceID? = nil
     // Cancellable storage
@@ -71,8 +73,6 @@ class AudioManager: ObservableObject, AudioManagerProtocol {
     }
     
     init() {
-        engine = AVAudioEngine()
-        
         // Ensure not to automatically check microphone permission and start audio at initialization, wait for external explicit call
         // Ensure the app appears in the permission list
         if AVCaptureDevice.authorizationStatus(for: .audio) == .notDetermined {
@@ -339,7 +339,7 @@ class AudioManager: ObservableObject, AudioManagerProtocol {
         }
         
         // Stop current session if running
-        if engine.isRunning {
+        if session != nil {
             stopAudioSession()
         }
         
@@ -473,122 +473,59 @@ class AudioManager: ObservableObject, AudioManagerProtocol {
     func startAudioSession() {
         stopAudioSession()
         
-        // Recreate audio engine to avoid potential state reuse issues
-        engine = AVAudioEngine()
-        
         // Add delay to ensure device is fully initialized
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
-            guard let self = self else { return }
+            guard let self = self, self.session == nil else { return }
+            
+            // Use the currently selected device or fall back to OpenterfaceA
+            if self.audioDeviceId == nil {
+                if let selectedDevice = self.selectedInputDevice {
+                    self.audioDeviceId = selectedDevice.deviceID
+                } else {
+                    self.audioDeviceId = self.getAudioDeviceByNames(names: ["OpenterfaceA", "USB2 Digital Audio"])
+                }
+            }
+            
+            guard let deviceID = self.audioDeviceId, let device = self.captureDevice(for: deviceID) else {
+                self.statusMessage = "Cannot access audio device"
+                self.isAudioPlaying = false
+                return
+            }
             
             do {
-                // Get input node (microphone)
-                let inputNode = self.engine.inputNode
-                let outputNode = self.engine.outputNode
+                // A capture session reads the device itself. AVAudioEngine reads only the default input device, which
+                // belongs to the user.
+                let session = AVCaptureSession()
+                session.addInput(try AVCaptureDeviceInput(device: device))
+                let output = AVCaptureAudioPreviewOutput()
+                output.volume = 1
+                session.addOutput(output)
+                self.session = session
                 
-                // Use the currently selected device or fall back to OpenterfaceA
-                if self.audioDeviceId == nil {
-                    if let selectedDevice = self.selectedInputDevice {
-                        self.audioDeviceId = selectedDevice.deviceID
-                    } else {
-                        self.audioDeviceId = self.getAudioDeviceByNames(names: ["OpenterfaceA", "USB2 Digital Audio"])
-                    }
-                }
-                
-                if self.audioDeviceId == nil {
+                self.sessionQueue.async {
+                    session.startRunning()
                     DispatchQueue.main.async {
-                        self.statusMessage = "Cannot access audio device"
-                        self.isAudioPlaying = false
+                        guard self.session === session else { return }
+                        self.logger.log(content: "Audio session running: \(session.isRunning)")
+                        self.statusMessage = session.isRunning ? "Audio playing..." : "Cannot access audio device"
+                        self.isAudioPlaying = session.isRunning
                     }
-                    return
-                }
-                
-                // Set audio device as default input device before getting formats
-                self.setDefaultAudioInputDevice()
-                
-                // Get formats after setting device
-                let inputFormat = inputNode.outputFormat(forBus: 0)
-                let outputFormat = outputNode.inputFormat(forBus: 0)
-                
-                // Validate formats
-                guard inputFormat.sampleRate > 0 && inputFormat.channelCount > 0 else {
-                    DispatchQueue.main.async {
-                        self.statusMessage = "Invalid input format: sample rate \(inputFormat.sampleRate), channels \(inputFormat.channelCount)"
-                        self.isAudioPlaying = false
-                    }
-                    return
-                }
-                
-                guard outputFormat.sampleRate > 0 && outputFormat.channelCount > 0 else {
-                    DispatchQueue.main.async {
-                        self.statusMessage = "Invalid output format: sample rate \(outputFormat.sampleRate), channels \(outputFormat.channelCount)"
-                        self.isAudioPlaying = false
-                    }
-                    return
-                }
-                
-                // Check and adapt sample rate
-                let format = self.createCompatibleAudioFormat(inputFormat: inputFormat, outputFormat: outputFormat)
-                
-                // Validate the created format
-                guard let validFormat = format, 
-                      validFormat.sampleRate > 0 && validFormat.channelCount > 0 else {
-                    DispatchQueue.main.async {
-                        self.statusMessage = "Cannot create compatible audio format"
-                        self.isAudioPlaying = false
-                    }
-                    return
-                }
-                
-                // Connect nodes using compatible format
-                self.engine.connect(inputNode, to: outputNode, format: validFormat)
-                self.logger.log(content: "Connected audio nodes successfully")
-
-                try self.engine.start()
-                self.logger.log(content: "Audio engine started successfully")
-                
-                DispatchQueue.main.async {
-                    self.statusMessage = "Audio playing..."
-                    self.isAudioPlaying = true
                 }
             } catch {
                 self.logger.log(content: "Error starting audio session: \(error)")
-                DispatchQueue.main.async {
-                    self.statusMessage = "Error starting audio: \(error.localizedDescription)"
-                    self.isAudioPlaying = false
-                }
-                self.stopAudioSession()
+                self.statusMessage = "Error starting audio: \(error.localizedDescription)"
+                self.isAudioPlaying = false
             }
         }
     }
     
     // Stop audio session
     func stopAudioSession() {
-        // Check if engine exists and is running
-        guard engine != nil else {
-            logger.log(content: "Audio engine is nil, nothing to stop")
-            return
+        if let session {
+            logger.log(content: "Stopping audio session")
+            sessionQueue.async { session.stopRunning() }
         }
-        
-        if engine.isRunning {
-            // Log the operation
-            logger.log(content: "Engine is running, stopping...")
-            
-            // Stop engine first to avoid errors when disconnecting
-            engine.stop()
-            logger.log(content: "Engine stopped")
-        } else {
-            logger.log(content: "Audio engine not running, no need to stop")
-        }
-        
-        // Safely disconnect and reset (non-throwing operations)
-        // Disconnect all connections
-        let inputNode = engine.inputNode
-        engine.disconnectNodeOutput(inputNode)
-        logger.log(content: "Disconnected input node")
-
-        // Reset engine
-        engine.reset()
-        logger.log(content: "Audio engine reset")
+        session = nil
         
         // Reset audio device ID
         self.audioDeviceId = nil
@@ -600,60 +537,16 @@ class AudioManager: ObservableObject, AudioManagerProtocol {
         }
     }
     
-    // Create compatible audio format
-    private func createCompatibleAudioFormat(inputFormat: AVAudioFormat, outputFormat: AVAudioFormat) -> AVAudioFormat? {
-        // Validate input formats
-        guard inputFormat.sampleRate > 0 && inputFormat.channelCount > 0 else {
-            logger.log(content: "Invalid input format: sample rate \(inputFormat.sampleRate), channels \(inputFormat.channelCount)")
-            return nil
-        }
-        
-        guard outputFormat.sampleRate > 0 && outputFormat.channelCount > 0 else {
-            logger.log(content: "Invalid output format: sample rate \(outputFormat.sampleRate), channels \(outputFormat.channelCount)")
-            return nil
-        }
-        
-        // If sample rates match, return input format
-        if inputFormat.sampleRate == outputFormat.sampleRate {
-            logger.log(content: "Sample rates match (\(inputFormat.sampleRate) Hz), using input format")
-            return inputFormat
-        }
-        
-        // Try to create new format with matching sample rate
-        logger.log(content: "Sample rates differ (input: \(inputFormat.sampleRate) Hz, output: \(outputFormat.sampleRate) Hz), creating compatible format")
-        
-        let compatibleFormat = AVAudioFormat(
-            commonFormat: inputFormat.commonFormat,
-            sampleRate: outputFormat.sampleRate,
-            channels: min(inputFormat.channelCount, outputFormat.channelCount), // Use minimum channel count
-            interleaved: inputFormat.isInterleaved
-        )
-        
-        if let format = compatibleFormat {
-            logger.log(content: "Created compatible format: \(format.sampleRate) Hz, \(format.channelCount) channels")
-            return format
-        } else {
-            logger.log(content: "Failed to create compatible format, falling back to output format")
-            return outputFormat
-        }
-    }
-    
-    // Set current audio device as default input device
-    private func setDefaultAudioInputDevice() {
+    private func captureDevice(for deviceID: AudioDeviceID) -> AVCaptureDevice? {
         var address = AudioObjectPropertyAddress(
-            mSelector: kAudioHardwarePropertyDefaultInputDevice,
+            mSelector: kAudioDevicePropertyDeviceUID,
             mScope: kAudioObjectPropertyScopeGlobal,
             mElement: kAudioObjectPropertyElementMain
         )
-        
-        _ = AudioObjectSetPropertyData(
-            AudioObjectID(kAudioObjectSystemObject),
-            &address,
-            0,
-            nil,
-            UInt32(MemoryLayout<AudioDeviceID>.size),
-            &self.audioDeviceId
-        )
+        var uid: Unmanaged<CFString>?
+        var size = UInt32(MemoryLayout<CFString?>.size)
+        guard AudioObjectGetPropertyData(deviceID, &address, 0, nil, &size, &uid) == noErr, let uid else { return nil }
+        return AVCaptureDevice(uniqueID: uid.takeRetainedValue() as String)
     }
     
         // Get audio device by names (supports multiple names, returns first match)

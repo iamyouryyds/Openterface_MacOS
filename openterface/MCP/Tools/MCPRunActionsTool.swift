@@ -51,6 +51,7 @@ final class MCPRunActionsTool: MCPToolHandler {
                 try? await Task.sleep(nanoseconds: UInt64(ms) * 1_000_000)
                 continue
             }
+            if name != "run_command" { registry.testedTerminal = nil }
             guard let result = await registry.handler(for: name)?.execute(arguments: action) else { continue }
             if result.isError == true {
                 return MCPCallToolResult(content: log + result.content + [.text("Stopped at \(name): the actions after it were not executed")], isError: true)

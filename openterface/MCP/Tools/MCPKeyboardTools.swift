@@ -91,10 +91,15 @@ class MCPCheckedTool {
     }
 
     fileprivate func screenShows(_ words: [String], without others: [String] = [], within seconds: TimeInterval = 5) async -> Bool {
+        await waitForScreen(within: seconds) { screen in
+            words.contains(where: screen.contains) && !others.contains(where: screen.contains)
+        }
+    }
+
+    fileprivate func waitForScreen(within seconds: TimeInterval = 5, _ isRight: (String) -> Bool) async -> Bool {
         let deadline = Date() + seconds
         repeat {
-            let screen = await readScreen()
-            if words.contains(where: screen.contains), !others.contains(where: screen.contains) { return true }
+            if isRight(await readScreen()) { return true }
         } while Date() < deadline
         return false
     }
@@ -115,7 +120,8 @@ final class MCPRunCommandTool: MCPCheckedTool, MCPToolHandler {
         Run a command in a PowerShell or Command Prompt window that is visible on the Windows target, and return a \
         screenshot. Always use it for commands instead of type_text: it clicks the window's title bar to give it the \
         focus, types a test text, switches a Chinese input method to English, and types the command and <Enter> only \
-        after the test text showed up at the prompt.
+        after the test text showed up at the prompt. For more commands in the same window pass the same x and y: the \
+        test is then skipped as long as nothing else was sent to the target.
         """,
         inputSchema: MCPInputSchema(
             properties: [
@@ -129,35 +135,71 @@ final class MCPRunCommandTool: MCPCheckedTool, MCPToolHandler {
 
     func execute(arguments: [String: Any]) async -> MCPCallToolResult {
         guard let command = arguments["command"] as? String, !command.isEmpty, command.allSatisfy({ $0.isASCII && !$0.isNewline }),
-              let x = arguments["x"], let y = arguments["y"] else {
+              let x = MCPCoordinates.doubleArg(arguments["x"]), let y = MCPCoordinates.doubleArg(arguments["y"]) else {
             return MCPCallToolResult(content: [.text("Nothing typed: command (one line of ASCII text), x and y are required")], isError: true)
         }
+        let terminal = CGPoint(x: x, y: y)
+        let isTested = registry.testedTerminal == terminal && AppStatus.lastUserInput <= startedAt
+        registry.testedTerminal = nil
         startedAt = Date()
         if let click = await registry.handler(for: "left_click")?.execute(arguments: ["x": x, "y": y]), click.isError == true { return click }
         do {
-            for _ in 1...2 {
-                // Digits arrive in any input mode and prove where the keys go. A Chinese input method turns the pinyin
-                // into 中文, which OCR misreads on a line of Latin text, so only the pinyin itself is looked for.
-                try await type("3746 zhongwen ")
-                // Without this proof the window in front may be a mail, which <Esc> closes.
-                guard await screenShows([">3746"]) else {
-                    throw Failure(errorDescription: "the test text '3746 zhongwen' did not show up at a prompt that ends with >. Look where it went and remove it there, then bring the window to the front")
-                }
-                let isEnglish = await screenShows([">3746zhongwen"], within: 1)
-                try await press("<Esc>")
-                if isEnglish {
-                    try await type(command)
-                    try await press("<Enter>")
-                    // PowerShell draws a long line more slowly than the keys arrive.
-                    try? await Task.sleep(nanoseconds: 500_000_000 + UInt64(command.count) * 6_000_000)
-                    return await result("Typed the command and pressed <Enter>. If the screenshot does not show its result yet, call capture_screen. Do not run it again.", isError: nil)
-                }
-                try await press("<Ctrl+Space>")
+            if isTested {
+                try await type(String(typeStart(of: command)))
+            } else {
+                try await testInput()
+                try await type(command)
             }
-            throw Failure(errorDescription: "the input method did not switch to English with <Ctrl+Space>")
+            try await press("<Enter>")
+            registry.testedTerminal = terminal
+            // PowerShell draws a long line more slowly than the keys arrive.
+            try? await Task.sleep(nanoseconds: 500_000_000 + UInt64(command.count) * 6_000_000)
+            return await result("Typed the command and pressed <Enter>. If the screenshot does not show its result yet, call capture_screen. Do not run it again.", isError: nil)
         } catch {
             return await result("Command not run: \(error.localizedDescription).", isError: true)
         }
+    }
+
+    private static func notAtPrompt(_ text: String) -> Failure {
+        Failure(errorDescription: "\(text) did not show up at a prompt that ends with >. Look where it went and remove it there, <Esc> clears a prompt. Then bring the window to the front, or wait for the last command to finish")
+    }
+
+    /// Returns when the keys arrive at a prompt and the input method is in English mode.
+    private func testInput() async throws {
+        for _ in 1...2 {
+            // Digits arrive in any input mode and prove where the keys go. A Chinese input method turns the pinyin
+            // into 中文, which OCR misreads on a line of Latin text, so only the pinyin itself is looked for.
+            try await type("3746 zhongwen ")
+            // Without this proof the window in front may be a mail, which <Esc> closes.
+            guard await screenShows([">3746"]) else { throw Self.notAtPrompt("the test text '3746 zhongwen'") }
+            let isEnglish = await screenShows([">3746zhongwen"], within: 1)
+            try await press("<Esc>")
+            if isEnglish { return }
+            try await press("<Ctrl+Space>")
+        }
+        throw Failure(errorDescription: "the input method did not switch to English with <Ctrl+Space>")
+    }
+
+    /// In a tested window the start of the command takes the place of the test text: types it and returns the rest
+    /// when it showed up at a prompt. The last command may start the same, so there has to be one more than before.
+    private func typeStart(of command: String) async throws -> Substring {
+        let start = String(command.prefix(20))
+        _ = await readScreen()
+        let before = prompts(with: start)
+        try await type(start)
+        guard await waitForScreen({ _ in prompts(with: start) > before }) else { throw Self.notAtPrompt("the start of the command '\(start)'") }
+        return command.dropFirst(start.count)
+    }
+
+    /// The number of prompts on the screen with this text. OCR misreads single characters, mostly l and I.
+    private func prompts(with text: String) -> Int {
+        func readable(_ text: String) -> [Character] {
+            text.lowercased().filter { !$0.isWhitespace }.map { "i1|".contains($0) ? "l" : $0 }
+        }
+        let wanted = readable(text), screen = readable(lastScreen)
+        return screen.indices.filter { index in
+            screen[index] == ">" && Array(screen[(index + 1)...].prefix(wanted.count)).difference(from: wanted).removals.count * 4 <= wanted.count
+        }.count
     }
 }
 

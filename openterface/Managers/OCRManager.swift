@@ -617,46 +617,19 @@ class OCRManager: OCRManagerProtocol {
         textObservations.sort { $0.boundingBox.maxY > $1.boundingBox.maxY }
         
         // Group observations into lines based on Y position overlap
-        var lines: [[String]] = []
-        var currentLine: [String] = []
-        var lastY: CGFloat = -1
-        
+        var lines: [[(text: String, boundingBox: CGRect, confidence: Float)]] = []
         for observation in textObservations {
-            let currentY = observation.boundingBox.midY
-            
-            // If this is the first observation or the Y position differs significantly (new line)
-            if lastY == -1 || abs(currentY - lastY) > 0.02 { // 2% threshold for line detection
-                if !currentLine.isEmpty {
-                    lines.append(currentLine)
-                    currentLine = []
-                }
-                lastY = currentY
-            }
-            
-            currentLine.append(observation.text)
-        }
-        
-        // Add the last line if not empty
-        if !currentLine.isEmpty {
-            lines.append(currentLine)
-        }
-        
-        // Combine lines into final multiline text
-        var finalText = ""
-        for (index, line) in lines.enumerated() {
-            // Sort words in each line by X position (left to right)
-            let sortedObservationsInLine = textObservations.filter { obs in
-                line.contains(obs.text)
-            }.sorted { $0.boundingBox.minX < $1.boundingBox.minX }
-            
-            let lineText = sortedObservationsInLine.map { $0.text }.joined(separator: " ")
-            finalText += lineText
-            
-            // Add newline if not the last line
-            if index < lines.count - 1 {
-                finalText += "\n"
+            if let first = lines.last?.first?.boundingBox, abs(observation.boundingBox.midY - first.midY) < first.height / 2 {
+                lines[lines.count - 1].append(observation)
+            } else {
+                lines.append([observation])
             }
         }
+        
+        // Combine lines into final multiline text, sorted by X position (left to right)
+        var finalText = lines.map { line in
+            line.sorted { $0.boundingBox.minX < $1.boundingBox.minX }.map(\.text).joined(separator: " ")
+        }.joined(separator: "\n")
         
         // Remove any duplicate spaces or extra whitespace
         finalText = finalText.replacingOccurrences(of: "  +", with: " ", options: .regularExpression)

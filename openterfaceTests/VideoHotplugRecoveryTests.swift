@@ -1,3 +1,4 @@
+import CoreAudio
 import XCTest
 @testable import openterface
 
@@ -99,5 +100,27 @@ final class VideoHotplugRecoveryTests: XCTestCase {
         XCTAssertTrue(
             VideoRecoveryPolicy.isFrameStale(lastUpdate: 0, now: 10_000, isLive: true)
         )
+    }
+}
+
+final class AudioSessionTests: XCTestCase {
+    private func defaultDevice(_ selector: AudioObjectPropertySelector) -> AudioDeviceID {
+        var address = AudioObjectPropertyAddress(mSelector: selector, mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain)
+        var device = AudioDeviceID(0), size = UInt32(MemoryLayout<AudioDeviceID>.size)
+        AudioObjectGetPropertyData(AudioObjectID(kAudioObjectSystemObject), &address, 0, nil, &size, &device)
+        return device
+    }
+
+    func testPlayingTheTargetLeavesTheDefaultDevicesOfTheMacAlone() throws {
+        let audio = AudioManager.shared
+        guard let target = audio.getAudioDeviceByNames(names: ["OpenterfaceA"]), target != defaultDevice(kAudioHardwarePropertyDefaultInputDevice) else {
+            throw XCTSkip("needs an OpenterfaceA that is not the default input")
+        }
+        let input = defaultDevice(kAudioHardwarePropertyDefaultInputDevice), output = defaultDevice(kAudioHardwarePropertyDefaultOutputDevice)
+        audio.startAudioSession()
+        defer { audio.stopAudioSession() }
+        RunLoop.main.run(until: Date() + 2)
+        XCTAssertEqual(defaultDevice(kAudioHardwarePropertyDefaultInputDevice), input)
+        XCTAssertEqual(defaultDevice(kAudioHardwarePropertyDefaultOutputDevice), output)
     }
 }

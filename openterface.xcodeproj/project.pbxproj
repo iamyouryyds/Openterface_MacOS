@@ -1353,7 +1353,7 @@
 					"$(inherited)",
 					"$(PROJECT_DIR)/libs",
 				);
-				MARKETING_VERSION = 2.2.6;
+				MARKETING_VERSION = 2.2.7;
 				OTHER_CFLAGS = (
 					"-I/opt/homebrew/opt/libusb/include",
 					"-I/opt/homebrew/opt/libusb/include/libusb-1.0",
@@ -1408,7 +1408,7 @@
 					"$(inherited)",
 					"$(PROJECT_DIR)/libs",
 				);
-				MARKETING_VERSION = 2.2.6;
+				MARKETING_VERSION = 2.2.7;
 				OTHER_CFLAGS = (
 					"-I/opt/homebrew/opt/libusb/include",
 					"-I/opt/homebrew/opt/libusb/include/libusb-1.0",

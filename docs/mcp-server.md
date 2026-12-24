@@ -283,6 +283,8 @@ Run a command in a PowerShell or Command Prompt window that is visible on a Wind
 
 A command that is typed blindly ends up in the window that has the focus, or a Chinese input method composes it. The tool clicks the window's title bar, types the test text `3746 zhongwen`, and reads the screen. Only when the text shows up right after a prompt that ends with `>` does it clear the line, type the command and press `<Enter>`. When only the digits show up there, a Chinese input method has composed the rest: the tool switches it with `<Ctrl+Space>` and tries once more. Otherwise it runs nothing and returns an error with a screenshot.
 
+A window is tested only once. When the next call has the same `x` and `y`, and neither another tool nor the user sent anything to the target in between, the tool types the first 20 characters of the command in place of the test text. It types the rest and presses `<Enter>` only after they showed up at a prompt.
+
 **Parameters:**
 | Name | Type | Required | Description |
 |------|------|----------|-------------|

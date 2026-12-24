@@ -280,9 +280,16 @@ final class MCPToolTests: XCTestCase {
     /// A PowerShell window next to a mail that the user is writing.
     private final class Terminal {
         var isInFront = false, opensOnClick = true, chinese = false, switches = true, userClicksDuring: String?
-        var mail = "", line = "", ran: [String] = [], keys: [String] = []
+        var mail = "", line = "", ran: [String] = [], keys: [String] = [], tests = 0
+        /// What OCR makes of the screen.
+        var misread: (String) -> String = { $0 }
+
+        var screen: String {
+            misread("To: Li Simon\n\(mail)\n" + ran.map { "PS C:\\Users\\li> \($0)\nresult\n" }.joined() + "PS C:\\Users\\li> \(line)")
+        }
 
         func type(_ text: String) {
+            if text == "3746 zhongwen " { tests += 1 }
             if text == userClicksDuring { AppStatus.lastUserInput = Date(); isInFront = false }
             // OCR reads 中文 like this on a line of Latin text.
             let text = chinese ? text.replacingOccurrences(of: "zhongwen ", with: "+*") : text
@@ -300,7 +307,7 @@ final class MCPToolTests: XCTestCase {
         }
     }
 
-    private func run(_ command: String, in terminal: Terminal) async -> MCPCallToolResult {
+    private func tools(for terminal: Terminal) -> MCPToolRegistry {
         let registry = MCPToolRegistry(isTargetInputReady: { true })
         func add(_ name: String, _ run: @escaping ([String: Any]) -> String) {
             registry.register(ProbeTool(name: name) { MCPCallToolResult(content: [.text(run($0))], isError: nil) })
@@ -308,10 +315,15 @@ final class MCPToolTests: XCTestCase {
         add("left_click") { _ in terminal.isInFront = terminal.opensOnClick; return "" }
         add("press_key") { terminal.press($0["keys"] as! String); return "" }
         add("type_text") { terminal.type($0["text"] as! String); return "" }
-        add("ocr_screen") { _ in "To: Li Simon\n\(terminal.mail)\nPS C:\\Users\\li> \(terminal.line)" }
+        add("ocr_screen") { _ in terminal.screen }
         add("capture_screen") { _ in "screenshot" }
         registry.register(MCPRunCommandTool(registry: registry))
-        return await registry.callTool(name: "run_command", arguments: ["command": command, "x": 10, "y": 10])
+        registry.register(MCPRunActionsTool(registry: registry))
+        return registry
+    }
+
+    private func run(_ command: String, in terminal: Terminal, with registry: MCPToolRegistry? = nil, x: Int = 10) async -> MCPCallToolResult {
+        await (registry ?? tools(for: terminal)).callTool(name: "run_command", arguments: ["command": command, "x": x, "y": 10])
     }
 
     func testCommandRunsInTheTerminalWhateverHadTheFocus() async {
@@ -350,6 +362,66 @@ final class MCPToolTests: XCTestCase {
         XCTAssertEqual(terminal.ran, [])
     }
 
+    func testOnlyTheFirstCommandInAWindowNeedsTheTestText() async {
+        let terminal = Terminal(), registry = tools(for: terminal)
+        // The same command twice, a short one, and one that is longer than what is checked at the prompt.
+        let commands = ["Get-Date", "Get-Date", "dir", "Get-ItemProperty HKLM:\\SOFTWARE\\Microsoft\\Office"]
+        for command in commands {
+            let result = await run(command, in: terminal, with: registry)
+            XCTAssertNil(result.isError, command)
+            _ = await registry.callTool(name: "capture_screen", arguments: [:])
+        }
+        let batch = await registry.callTool(name: "run_actions", arguments: ["actions": [
+            ["tool": "run_command", "command": "cls", "x": 10, "y": 10], ["tool": "wait", "ms": 1], ["tool": "run_command", "command": "dir", "x": 10, "y": 10]
+        ]])
+        XCTAssertNil(batch.isError)
+        XCTAssertEqual(terminal.ran, commands + ["cls", "dir"])
+        XCTAssertEqual(terminal.tests, 1)
+    }
+
+    func testWindowIsTestedAgainAfterAnythingElse() async {
+        let terminal = Terminal(), registry = tools(for: terminal)
+        let events: [(String, () async -> Void)] = [
+            ("a command in another window", { _ = await self.run("dir", in: terminal, with: registry, x: 500) }),
+            ("another tool", { _ = await registry.callTool(name: "left_click", arguments: [:]) }),
+            ("another tool in a batch", { _ = await registry.callTool(name: "run_actions", arguments: ["actions": [["tool": "left_click"]]]) }),
+            ("a click of the user", { AppStatus.lastUserInput = Date() })
+        ]
+        for (event, happens) in events {
+            _ = await run("dir", in: terminal, with: registry)
+            await happens()
+            let before = terminal.tests
+            _ = await run("dir", in: terminal, with: registry)
+            XCTAssertEqual(terminal.tests, before + 1, event)
+        }
+    }
+
+    func testOnlyTheStartOfACommandGoesAstrayWhenAnotherWindowCoversTheTerminal() async {
+        let terminal = Terminal(), registry = tools(for: terminal)
+        _ = await run("Get-ItemProperty HKLM:\\SOFTWARE", in: terminal, with: registry)
+        let keys = terminal.keys
+        (terminal.opensOnClick, terminal.isInFront) = (false, false)
+        let result = await run("Get-ItemProperty HKLM:\\SOFTWARE\\Microsoft", in: terminal, with: registry)
+        XCTAssertEqual(result.isError, true)
+        XCTAssertEqual(terminal.mail, "Get-ItemProperty HKL", "the last command starts the same and is still on the screen")
+        XCTAssertEqual(terminal.keys, keys)
+
+        terminal.opensOnClick = true
+        _ = await run("dir", in: terminal, with: registry)
+        XCTAssertEqual(terminal.tests, 2, "tested again after a failure")
+        XCTAssertEqual(terminal.ran.last, "dir")
+    }
+
+    func testMisreadCharactersDoNotStopACommand() async {
+        let terminal = Terminal(), registry = tools(for: terminal)
+        terminal.misread = { $0.replacingOccurrences(of: "$e", with: "Se").replacingOccurrences(of: "li", with: "1i").replacingOccurrences(of: "ls", with: "Is") }
+        for command in ["Get-Date", "$env:PATH -split ';'", "ls"] {
+            let result = await run(command, in: terminal, with: registry)
+            XCTAssertNil(result.isError, command)
+        }
+        XCTAssertEqual(terminal.tests, 1)
+    }
+
     func testOnlyOneLineOfASCIICanBeRun() async {
         for command in ["", "echo 中", "dir\ndir"] {
             let terminal = Terminal()
@@ -357,6 +429,26 @@ final class MCPToolTests: XCTestCase {
             XCTAssertEqual(result.isError, true)
             XCTAssertFalse(terminal.isInFront)
         }
+    }
+
+    /// The lines of a terminal are close to each other, and the same text is often in several of them.
+    @available(macOS 12.3, *)
+    func testEachLineOnTheScreenIsReadOnceAndInOrder() async throws {
+        let lines = ["Name Status", "Outlook Running", "Outlook Running", "Teams Stopped", "Outlook Running"]
+        let context = try XCTUnwrap(CGContext(data: nil, width: 1920, height: 1080, bitsPerComponent: 8, bytesPerRow: 0,
+                                              space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        context.fill(CGRect(x: 0, y: 0, width: 1920, height: 1080))
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = NSGraphicsContext(cgContext: context, flipped: false)
+        for (row, line) in lines.enumerated() {
+            (line as NSString).draw(at: NSPoint(x: 60, y: 900 - row * 19), withAttributes: [.font: NSFont.monospacedSystemFont(ofSize: 16, weight: .regular), .foregroundColor: NSColor.white])
+        }
+        NSGraphicsContext.restoreGraphicsState()
+        let image = try XCTUnwrap(context.makeImage())
+        let text: String = await withCheckedContinuation { continuation in
+            OCRManager.shared.performOCR(on: image) { continuation.resume(returning: { if case .success(let text) = $0 { return text } else { return "" } }($0)) }
+        }
+        XCTAssertEqual(text.components(separatedBy: "\n"), lines)
     }
 
     /// Runs the script of the page in Edge. `copies` tells whether the browser lets it write to the clipboard.
