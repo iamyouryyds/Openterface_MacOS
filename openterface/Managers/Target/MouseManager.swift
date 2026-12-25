@@ -70,6 +70,7 @@ class MouseManager: MouseManagerProtocol {
     private let maxQueueSize = 10
     private var isProcessingQueue = false
     private var lastSentButtons: UInt8 = 0
+    private var userButtons: UInt8 = 0
     
     // Queue monitoring (size tracking - metrics calculated and displayed in InputMonitorManager)
     private var peakQueueSize: Int = 0
@@ -168,6 +169,9 @@ class MouseManager: MouseManagerProtocol {
     /// Enqueue a mouse event for processing
     /// Implements throttling based on Hz limit and strategic dropping when queue exceeds capacity
     private func enqueueMouseEvent(_ event: MouseEventQueueItem) {
+        // A button that was pressed before observe mode began is still released, so that it does not stay pressed.
+        if AppStatus.ignoresUserInput, userButtons == 0 || event.mouseEvent != 0 { return }
+        userButtons = event.mouseEvent
         if event.mouseEvent != 0 { AppStatus.lastUserInput = Date() }
         mouseEventQueue.async { [weak self] in
             guard let self = self else { return }
@@ -662,7 +666,7 @@ class MouseManager: MouseManagerProtocol {
     }
     
     private func captureMouseForHID() {
-        guard !isHIDMouseCaptured else { return }
+        guard !isHIDMouseCaptured, !AppStatus.ignoresUserInput else { return }
         
         logger.log(content: "Capturing mouse for HID mode")
         
@@ -682,7 +686,7 @@ class MouseManager: MouseManagerProtocol {
         logger.log(content: "HID mouse captured with global monitor")
     }
     
-    private func releaseMouseFromHID() {
+    func releaseMouseFromHID() {
         guard isHIDMouseCaptured else { return }
         
         logger.log(content: "Releasing mouse from HID capture")

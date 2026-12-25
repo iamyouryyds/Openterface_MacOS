@@ -81,7 +81,27 @@ struct SerialInfoView: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .multilineTextAlignment(.leading)
         }
-        .frame(minWidth: 140, minHeight: 30, alignment: .leading)
+        .frame(minHeight: 30, alignment: .leading)
+    }
+}
+
+/// Whether the user's keyboard and mouse reach the target.
+struct ObserveModeButton: View {
+    @ObservedObject private var mode = ObserveMode.shared
+
+    var body: some View {
+        Button {
+            mode.toggle()
+        } label: {
+            Image(systemName: mode.isOn ? "eye.fill" : "cursorarrow.rays")
+                .resizable()
+                .aspectRatio(contentMode: .fit)
+                .frame(width: 18, height: 16)
+                .foregroundColor(mode.isOn ? .orange : .blue)
+        }
+        .help(mode.isOn
+            ? "Observe mode: your keyboard and mouse do not reach the target. The AI can still operate it. Click to take control."
+            : "Control mode: your keyboard and mouse operate the target. Click to observe only.")
     }
 }
 

@@ -331,6 +331,7 @@ class PlayerView: NSView, NSWindowDelegate {
     }
     
     override func mouseDown(with event: NSEvent) {
+        if AppStatus.ignoresUserInput { return }
         // Check if we need to re-capture HID mouse
         if UserSettings.shared.MouseControl == .relativeHID {
             let mouseManager = MouseManager.shared
@@ -554,7 +555,7 @@ class PlayerView: NSView, NSWindowDelegate {
         AppStatus.isMouseInView = true
 
         if UserSettings.shared.MouseControl == .absolute {
-            if UserSettings.shared.isAbsoluteModeMouseHide {
+            if UserSettings.shared.isAbsoluteModeMouseHide, !AppStatus.ignoresUserInput {
                 // NSCursor counts the calls, and in full screen macOS reports the mouse as entering again whenever the
                 // menu bar or the toolbar appears.
                 if !AppStatus.isCursorHidden { NSCursor.hide() }

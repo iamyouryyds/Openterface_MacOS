@@ -185,6 +185,8 @@ struct ToolbarContentView: ToolbarContent {
                     .foregroundColor(colorForConnectionStatus(hasHdmiSignal))
             }
             .help("Click to view Target Aspect Ratio...")
+
+            if shouldShowHardwareToggle { ObserveModeButton() }
         }
 
         ToolbarItem(placement: .automatic) {
@@ -313,7 +315,8 @@ struct ToolbarContentView: ToolbarContent {
                     SerialInfoView(portName: displayName,
                                    baudRate: displayBaud,
                                    processingHz: UserSettings.shared.mouseEventThrottleHz)
-                        .frame(width: 140, alignment: .leading)
+                        // Fits the longest port name and speed, so that the toolbar does not move when they change.
+                        .frame(width: 112, alignment: .leading)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .buttonStyle(PlainButtonStyle())

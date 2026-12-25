@@ -166,6 +166,40 @@ final class MCPToolTests: XCTestCase {
         XCTAssertEqual(result.isError, true)
     }
 
+    @MainActor func testTheWindowShowsWhatAToolIsDoing() async {
+        let registry = MCPToolRegistry(isTargetInputReady: { true })
+        var shown: [String?] = []
+        for name in ["left_click", "type_text", "press_key", "capture_screen", "get_device_status"] {
+            registry.register(ProbeTool(name: name) { arguments in
+                DispatchQueue.main.sync {
+                    MainActor.assumeIsolated {
+                        shown.append(MCPProgress.shared.step?.endedAt == nil ? MCPProgress.shared.step?.text : nil)
+                    }
+                }
+                return MCPCallToolResult(content: [], isError: arguments["keys"] as? String == "bad" ? true : nil)
+            })
+        }
+        registry.register(MCPRunActionsTool(registry: registry))
+        let describe = MCPProgress.describe
+
+        _ = await registry.callTool(name: "run_actions", arguments: ["actions": [
+            ["tool": "left_click"], ["tool": "type_text", "text": "secret"]
+        ]])
+        let typing = "2/2 " + describe("type_text", ["text": "secret"])!
+        XCTAssertEqual(shown, ["1/2 " + describe("left_click", [:])!, typing, typing])
+        XCTAssertFalse(typing.contains("secret"))
+        XCTAssertTrue(typing.contains("6"))
+        XCTAssertNotNil(MCPProgress.shared.step?.endedAt)
+        XCTAssertEqual(MCPProgress.shared.step?.failed, false)
+
+        _ = await registry.callTool(name: "press_key", arguments: ["keys": "bad"])
+        XCTAssertEqual(MCPProgress.shared.step?.failed, true)
+
+        // A status query is no step.
+        _ = await registry.callTool(name: "get_device_status", arguments: [:])
+        XCTAssertEqual(MCPProgress.shared.step?.text, describe("press_key", ["keys": "bad"]))
+    }
+
     func testClipboardTextIsTypedAsASCIIEscapes() {
         XCTAssertEqual(MCPPasteTextTool.escapedLines("a\\b\t'中'\n😀"), [#"a\\b\t'\u4e2d'\r\n\ud83d\ude00"#])
         XCTAssertEqual(MCPPasteTextTool.escapedLines("a\r\nb"), [#"a\r\nb"#])
@@ -292,6 +326,13 @@ final class MCPToolTests: XCTestCase {
         add("capture_screen") { _ in "screenshot" }
         registry.register(MCPPasteTextTool(registry: registry, patience: 1, typeFast: { target.type($0) }))
         return { await registry.callTool(name: "paste_text", arguments: ["text": $0, "keep_open": $1]) }
+    }
+
+    @MainActor func testTheWindowShowsHowMuchOfALongTextHasArrived() async {
+        let text = (0..<1000).map { _ in String(UnicodeScalar(Int.random(in: 0x4E00...0x9FA5))!) }.joined()
+        let result = await pasteTool(on: WindowsTarget())(text, false)
+        XCTAssertNil(result.isError)
+        XCTAssertGreaterThan(MCPProgress.shared.step?.percent ?? 0, 50)
     }
 
     func testTextIsPastedWhateverTheInputMethodIs() async {
@@ -970,6 +1011,101 @@ final class KeyReleaseTests: XCTestCase {
     }
 
     /// A Mac reports the mouse about 120 times a second, twice as often as the default rate sends it.
+    /// Sends events the way the user's keyboard and mouse do and returns the keyboard reports and mouse buttons that arrive.
+    @MainActor private func arriving(_ userInput: () -> Void) -> (keys: [[UInt8]], buttons: [Int]) {
+        port.reports = []
+        // The app keeps clearing this while no KVM is connected, and then ignores the keys.
+        AppStatus.isControlChipsetReady = true
+        userInput()
+        RunLoop.main.run(until: Date() + 0.15)
+        return (port.reports.filter { $0[3] == 0x02 }.map { Array($0[5...12]) }, mouseReports.map { $0[0] })
+    }
+
+    @MainActor private func withUserInput(_ test: (_ key: (NSEvent.EventType, UInt16, NSEvent.ModifierFlags) -> Void, _ button: (UInt8) -> Void) -> Void) {
+        let previous = AppStatus.isControlChipsetReady
+        defer { AppStatus.isControlChipsetReady = previous; AppStatus.isObserving = false }
+        test({ NSApp.sendEvent(self.event($0, keyCode: $1, flags: $2)) }, { MouseManager.shared.enqueueAbsoluteMouseEvent(x: 5, y: 5, mouseEvent: $0) })
+    }
+
+    @MainActor func testInObserveModeTheUserDoesNotReachTheTarget() {
+        withUserInput { key, button in
+            func everything() {
+                key(.keyDown, 0, []); key(.keyUp, 0, [])
+                key(.flagsChanged, 56, NSEvent.ModifierFlags(rawValue: 0x20102)); key(.flagsChanged, 56, [])
+                button(1); button(0)
+            }
+            let mode = ObserveMode()
+            let control = arriving(everything)
+            XCTAssertEqual(control.keys.count, 4)
+            XCTAssertEqual(control.buttons, [1, 0])
+
+            mode.toggle()
+            AppStatus.lastUserInput = .distantPast
+            let observe = arriving(everything)
+            XCTAssertEqual(observe.keys, [])
+            XCTAssertEqual(observe.buttons, [])
+            XCTAssertEqual(AppStatus.lastUserInput, .distantPast, "the AI would stop typing")
+            let ai = arriving { HostManager.shared.handleAbsoluteMouseAction(x: 5, y: 5, mouseEvent: 1) }
+            XCTAssertEqual(ai.buttons, [1], "the AI still reaches the target")
+
+            mode.toggle()
+            XCTAssertEqual(arriving(everything).keys, control.keys, "control comes back")
+        }
+    }
+
+    @MainActor func testWhatIsHeldWhenObserveModeBeginsIsReleased() {
+        withUserInput { key, button in
+            let mode = ObserveMode()
+            _ = arriving { key(.flagsChanged, 56, NSEvent.ModifierFlags(rawValue: 0x20102)); key(.keyDown, 0, .shift); button(1) }
+            mode.toggle()
+            let released = arriving { button(1); button(0); key(.keyUp, 0, .shift); key(.flagsChanged, 56, []) }
+            XCTAssertEqual(released.keys.last, nothingHeld)
+            XCTAssertEqual(released.buttons, [0])
+            mode.toggle()
+        }
+    }
+
+    @MainActor func testObserveModeBeginsAndEndsWithTheAI() {
+        let mode = ObserveMode(patience: 0.2)
+        func wait() { RunLoop.main.run(until: Date() + 0.4) }
+        func call(_ tool: String) { mode.aiCallStarted(tool); mode.aiCallEnded() }
+        defer { AppStatus.isObserving = false }
+
+        call("capture_screen")
+        XCTAssertFalse(mode.isOn, "looking does not collide with the user")
+        wait()
+        call("left_click")
+        XCTAssertTrue(mode.isOn)
+        wait()
+        XCTAssertFalse(mode.isOn, "control comes back when the AI is done")
+
+        call("left_click")
+        AppStatus.lastUserInput = .distantPast
+        mode.toggle()
+        XCTAssertGreaterThan(AppStatus.lastUserInput, .distantPast, "text that the AI is typing stops")
+        call("left_click")
+        XCTAssertFalse(mode.isOn, "the user stepped in")
+        wait()
+        call("left_click")
+        XCTAssertTrue(mode.isOn, "the next task of the AI")
+        wait()
+
+        mode.toggle()
+        call("left_click")
+        wait()
+        XCTAssertTrue(mode.isOn, "the user chose it")
+        mode.toggle()
+    }
+
+    @MainActor func testParallelModeIgnoresObserveMode() {
+        AppStatus.isObserving = true
+        AppStatus.showParallelOverlay = true
+        defer { AppStatus.isObserving = false; AppStatus.showParallelOverlay = false }
+        XCTAssertFalse(AppStatus.ignoresUserInput)
+        AppStatus.showParallelOverlay = false
+        XCTAssertTrue(AppStatus.ignoresUserInput)
+    }
+
     func testMouseDoesNotLagBehindTheHand() {
         withMouseRate(60) {
             for x in 1...120 {

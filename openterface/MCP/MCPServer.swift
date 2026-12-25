@@ -278,7 +278,11 @@ final class MCPServer {
                 return
             }
             Task {
+                // Status queries do not count: some clients repeat them although the AI is done.
+                let isStep = MCPToolRegistry.inputTools.union(["capture_screen", "ocr_screen"]).contains(params.name)
+                if isStep { await ObserveMode.shared.aiCallStarted(params.name) }
                 result = await self.toolRegistry.callTool(name: params.name, arguments: arguments)
+                if isStep { await ObserveMode.shared.aiCallEnded() }
                 semaphore.signal()
             }
         }

@@ -377,6 +377,7 @@ final class MCPPasteTextTool: MCPCheckedTool, MCPToolHandler {
             guard try await openEdge() else { return false }
         }
         let message = Array(Self.message(text))
+        keysToType = message.count
         for typeKeys in [typeFast, type] {
             // The target takes the keys more slowly than they are sent. Lets it catch up in between and before the last
             // <Enter>: after a click into another window, all keys that still wait would be typed and sent there.
@@ -401,6 +402,8 @@ final class MCPPasteTextTool: MCPCheckedTool, MCPToolHandler {
         return false
     }
 
+    private var keysToType = 1
+
     /// How many keys the page has taken, as its title says.
     private var keysOnPage: Int? {
         guard let title = lastScreen.range(of: "paste(ready|done|failed)[0-9oli]+keys", options: .regularExpression) else { return nil }
@@ -413,6 +416,7 @@ final class MCPPasteTextTool: MCPCheckedTool, MCPToolHandler {
         var keys = keysOnPage, changedAt = Date(), seenAt = Date()
         while true {
             _ = await readScreen()
+            if let current = keysOnPage { await MCPProgress.shared.update(percent: current * 100 / keysToType) }
             try stopIfUserTookOver()
             if isRight() { return }
             // OCR may miss the page once.

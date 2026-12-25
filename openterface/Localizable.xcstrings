@@ -261,6 +261,26 @@
         }
       }
     },
+    "%lld s" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 秒"
+          }
+        }
+      }
+    },
+    "%lld s ago" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 秒前"
+          }
+        }
+      }
+    },
     "%lld steps" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1601,6 +1621,16 @@
         }
       }
     },
+    "Clicking" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "点击"
+          }
+        }
+      }
+    },
     "Client Configuration" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2127,6 +2157,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "控制模式配置"
+          }
+        }
+      }
+    },
+    "Control mode: your keyboard and mouse operate the target. Click to observe only." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "控制模式：你的键鼠可以操作目标机。点击切换为仅观察。"
           }
         }
       }
@@ -2981,6 +3021,16 @@
         }
       }
     },
+    "Double-clicking" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "双击"
+          }
+        }
+      }
+    },
     "Down Arrow" : {
       "localizations" : {
         "zh-Hans" : {
@@ -3017,6 +3067,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "拖动上边缘调整输入区域大小"
+          }
+        }
+      }
+    },
+    "Dragging" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拖动"
           }
         }
       }
@@ -5151,6 +5211,16 @@
         }
       }
     },
+    "Looking at the screen" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "看屏幕"
+          }
+        }
+      }
+    },
     "Low Performance Target" : {
       "localizations" : {
         "zh-Hans" : {
@@ -5517,6 +5587,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "鼠标模式"
+          }
+        }
+      }
+    },
+    "Moving the mouse" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移动鼠标"
           }
         }
       }
@@ -5971,6 +6051,16 @@
         }
       }
     },
+    "Observe mode: your keyboard and mouse do not reach the target. The AI can still operate it. Click to take control." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "观察模式：你的键鼠不会传到目标机，AI 仍可操作。点击切回控制。"
+          }
+        }
+      }
+    },
     "OCR Copy" : {
       "localizations" : {
         "zh-Hans" : {
@@ -6391,6 +6481,16 @@
         }
       }
     },
+    "Pasting %lld characters" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "粘贴 %lld 个字"
+          }
+        }
+      }
+    },
     "Pasting to Target" : {
       "localizations" : {
         "zh-Hans" : {
@@ -6651,6 +6751,16 @@
         }
       }
     },
+    "Pressing %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按键 %@"
+          }
+        }
+      }
+    },
     "Prevent screen saver" : {
       "localizations" : {
         "zh-Hans" : {
@@ -6857,6 +6967,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在读取固件头和 EDID 数据块..."
+          }
+        }
+      }
+    },
+    "Reading the screen" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "识别屏幕文字"
           }
         }
       }
@@ -7501,6 +7621,16 @@
         }
       }
     },
+    "Right-clicking" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "右键点击"
+          }
+        }
+      }
+    },
     "Root Hub" : {
       "localizations" : {
         "zh-Hans" : {
@@ -7537,6 +7667,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "运行中"
+          }
+        }
+      }
+    },
+    "Running %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "执行命令 %@"
           }
         }
       }
@@ -7727,6 +7867,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已附加截图"
+          }
+        }
+      }
+    },
+    "Scrolling" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "滚动"
           }
         }
       }
@@ -9251,6 +9401,16 @@
         }
       }
     },
+    "Typing %lld characters" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "输入 %lld 个字"
+          }
+        }
+      }
+    },
     "Unable to clear AI trace file: %@" : {
       "localizations" : {
         "zh-Hans" : {
@@ -9827,6 +9987,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "场同步宽度：%u"
+          }
+        }
+      }
+    },
+    "Waiting for the target" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "等待目标机"
           }
         }
       }

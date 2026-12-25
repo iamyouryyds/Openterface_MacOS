@@ -1061,6 +1061,23 @@
   "The text could not be pasted": "粘贴未成功",
   "Click into a text field on the target and try again. Chinese and other non-English text can only be pasted into a logged-in Windows in English or Simplified Chinese.": "请先点进目标机的输入框再试。中文等非英文内容只能粘贴到已登录的英文版或简体中文版 Windows。",
   "Pasting to Target…": "正在粘贴到目标机…",
-  "Paste Complete": "粘贴完成"
+  "Paste Complete": "粘贴完成",
+  "Moving the mouse": "移动鼠标",
+  "Clicking": "点击",
+  "Right-clicking": "右键点击",
+  "Double-clicking": "双击",
+  "Dragging": "拖动",
+  "Scrolling": "滚动",
+  "Pressing %@": "按键 %@",
+  "Typing %lld characters": "输入 %lld 个字",
+  "Pasting %lld characters": "粘贴 %lld 个字",
+  "Running %@": "执行命令 %@",
+  "Looking at the screen": "看屏幕",
+  "Reading the screen": "识别屏幕文字",
+  "Waiting for the target": "等待目标机",
+  "%lld s": "%lld 秒",
+  "%lld s ago": "%lld 秒前",
+  "Observe mode: your keyboard and mouse do not reach the target. The AI can still operate it. Click to take control.": "观察模式：你的键鼠不会传到目标机，AI 仍可操作。点击切回控制。",
+  "Control mode: your keyboard and mouse operate the target. Click to observe only.": "控制模式：你的键鼠可以操作目标机。点击切换为仅观察。"
  }
 }

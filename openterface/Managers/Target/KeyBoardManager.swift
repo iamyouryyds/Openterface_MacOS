@@ -349,7 +349,7 @@ class KeyboardManager: ObservableObject, KeyboardManagerProtocol {
     /// Makes the target's Caps Lock match the Mac's. The key only toggles, so it is pressed only
     /// if the target reports a different state. If the KVM is not ready, this waits for its first report.
     func syncTargetCapsLock() {
-        guard AppStatus.activeConnectionProtocol == .kvm else { return }
+        guard AppStatus.activeConnectionProtocol == .kvm, !AppStatus.ignoresUserInput else { return }
         targetCapsLockQuery = SerialPortStatus.shared.$isCapLockOn
             .dropFirst().first()
             .receive(on: DispatchQueue.main)
@@ -823,6 +823,8 @@ class KeyboardManager: ObservableObject, KeyboardManagerProtocol {
             self.logEventRouting("host-handle", event: event, details: "processing flagsChanged locally in KeyboardManager")
             
             let modifiers = event.modifierFlags
+            // In observe mode only the release of modifiers that are still held gets through.
+            if AppStatus.ignoresUserInput, !modifiers.isDisjoint(with: [.shift, .control, .option, .command]) { return nil }
             self.logModifierChange(modifiers)
             
             // Handle each modifier key type
@@ -877,6 +879,7 @@ class KeyboardManager: ObservableObject, KeyboardManagerProtocol {
     // MARK: - Key Press Handling
     
     private func handleKeyDown(_ event: NSEvent) -> NSEvent? {
+        if AppStatus.ignoresUserInput { return nil }
         if !event.isARepeat { AppStatus.lastUserInput = Date() }
         if !AppStatus.isControlChipsetReady {
             return event
@@ -939,6 +942,7 @@ class KeyboardManager: ObservableObject, KeyboardManagerProtocol {
     }
     
     private func handleKeyUp(_ event: NSEvent) -> NSEvent? {
+        if AppStatus.ignoresUserInput, !pressedKeys.contains(event.keyCode) { return nil }
         if !AppStatus.isControlChipsetReady {
             return event
         }

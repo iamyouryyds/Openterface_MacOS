@@ -46,7 +46,8 @@ final class MCPRunActionsTool: MCPToolHandler {
         }
 
         var log: [MCPContent] = []
-        for (name, action) in zip(names, actions) {
+        for (index, (name, action)) in zip(names, actions).enumerated() {
+            await MCPProgress.shared.start(name, action, position: "\(index + 1)/\(actions.count) ")
             if name == "wait" {
                 let ms = min(max(MCPCoordinates.intArg(action["ms"]) ?? 500, 0), 10_000)
                 try? await Task.sleep(nanoseconds: UInt64(ms) * 1_000_000)
@@ -63,7 +64,7 @@ final class MCPRunActionsTool: MCPToolHandler {
 
         // Let the target draw the outcome of the last action.
         try? await Task.sleep(nanoseconds: 500_000_000)
-        let screenshot = await registry.callTool(name: "capture_screen", arguments: [:])
-        return MCPCallToolResult(content: log + screenshot.content, isError: screenshot.isError)
+        let screenshot = await registry.handler(for: "capture_screen")?.execute(arguments: [:])
+        return MCPCallToolResult(content: log + (screenshot?.content ?? []), isError: screenshot?.isError)
     }
 }

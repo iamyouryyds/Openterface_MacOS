@@ -87,6 +87,10 @@ struct AppStatus {
     static var showAIClickOverlay: Bool = false
     /// When the user last clicked or pressed a key for the target. Text that the AI is typing then stops.
     static var lastUserInput = Date.distantPast
+    /// Set by `ObserveMode`.
+    static var isObserving = false
+    /// Parallel mode has no toolbar to leave observe mode with, and there the user moves to the target on purpose.
+    static var ignoresUserInput: Bool { isObserving && !showParallelOverlay && activeConnectionProtocol == .kvm }
     static var aiClickPointNormalized: CGPoint = CGPoint(x: 0.5, y: 0.5)
     static var aiClickOverlayToken: UUID = UUID()
     

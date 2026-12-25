@@ -169,6 +169,8 @@ struct ContentView: View {
                     }
                     .allowsHitTesting(false)
                 }
+
+                MCPProgressView()
             }
         }
         .onAppear {

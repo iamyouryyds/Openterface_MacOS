@@ -74,7 +74,10 @@ final class MCPToolRegistry {
             )
         }
         if Self.mayChangeWindow(name, arguments) { testedTerminal = nil }
-        return await handler.execute(arguments: arguments)
+        await MCPProgress.shared.start(name, arguments)
+        let result = await handler.execute(arguments: arguments)
+        await MCPProgress.shared.end(failed: result.isError == true)
+        return result
     }
 
     /// The KVM chip reports the target's USB state only when asked, so ask before relying on it.
