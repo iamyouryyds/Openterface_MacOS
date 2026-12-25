@@ -1039,7 +1039,6 @@
   "⚠️ Target Frame Rate Too High": "⚠️ 目标机帧率过高",
   "⚠️ This application does not have permission to access your %@.\n\nYou can enable it in \"System Preferences\" -> \"Privacy\" -> \"%@\".": "⚠️ 此应用没有访问%1$@的权限。\n\n您可以在“系统设置” -> “隐私与安全性” -> “%2$@”中启用。",
   "✅ Accessibility permissions are granted.\n\nHID-based relative mouse control is available.": "✅ 已授予辅助功能权限。\n\n基于 HID 的相对鼠标控制可用。",
-  "「%@」exit to full screen": "「%@」退出全屏",
   "🎮 Gaming (250 Hz, 115200)": "🎮 游戏 (250 Hz, 115200)",
   "🎮 Gaming (250 Hz, 115200) ✓": "🎮 游戏 (250 Hz, 115200) ✓",
   "🐇 Max Performance (1000 Hz, 115200)": "🐇 最高性能 (1000 Hz, 115200)",

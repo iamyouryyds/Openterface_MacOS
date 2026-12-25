@@ -22,7 +22,6 @@
 
 import SwiftUI
 import AVFoundation
-import KeyboardShortcuts
 import QuartzCore
 import Metal
 
@@ -141,7 +140,6 @@ class PlayerView: NSView, NSWindowDelegate {
         let playViewNtf = NotificationCenter.default
         
         // Setup notification observers
-        playViewNtf.addObserver(self, selector: #selector(handleDidEnterFullScreenNotification(_:)), name: NSWindow.didEnterFullScreenNotification, object: nil)
         playViewNtf.addObserver(self, selector: #selector(promptUserHowToExitRelativeMode(_:)), name: .enableRelativeModeNotification, object: nil)
         playViewNtf.addObserver(self, selector: #selector(handleHIDMouseEscaped(_:)), name: .hidMouseEscapedNotification, object: nil)
         playViewNtf.addObserver(self, selector: #selector(handleGravitySettingsChanged(_:)), name: .gravitySettingsChanged, object: nil)
@@ -255,23 +253,6 @@ class PlayerView: NSView, NSWindowDelegate {
         }
         
         CATransaction.commit()
-    }
-    
-    @objc func handleDidEnterFullScreenNotification(_ notification: Notification) {
-        if let window = notification.object as? NSWindow {
-            if window.styleMask.contains(.fullScreen) {
-                var description = ""
-                if let shortcut = KeyboardShortcuts.getShortcut(for: .exitFullScreenMode) {
-                    description = "\(shortcut)"
-                }
-                let tips = String(localized: "「\(description)」exit to full screen")
-                tipLayerManager.showTip(
-                    text: tips,
-                    yOffset: 6.0,
-                    window: window
-                )
-            }
-        }
     }
     
     required init?(coder: NSCoder) {
